@@ -8,6 +8,12 @@ from .namespaces import NS, W, local_name
 from .text import iter_inline_elements, run_text, split_run_at_boundary, text_length
 
 
+_UNSUPPORTED_RANGE_DETAIL = (
+    "; comment ranges that cross paragraphs or are left unclosed "
+    "are not supported by the range view"
+)
+
+
 class UnsupportedCommentRangeError(ValueError):
     """A comment crosses paragraphs or lacks paired range markers.
 
@@ -60,8 +66,7 @@ def collect_comment_ranges(paragraph: etree._Element, path: str) -> list[Comment
                 raise UnsupportedCommentRangeError(
                     f"comment range {comment_id} on paragraph '{path}' has "
                     "a commentRangeEnd without a matching commentRangeStart "
-                    "in this paragraph; comment ranges that cross paragraphs "
-                    "or are left unclosed are not supported by the range view"
+                    f"in this paragraph{_UNSUPPORTED_RANGE_DETAIL}"
                 )
             ranges.append(
                 CommentRange(comment_id, start.offset, position, start.sequence)
@@ -70,9 +75,7 @@ def collect_comment_ranges(paragraph: etree._Element, path: str) -> list[Comment
         unclosed = ", ".join(str(comment_id) for comment_id in open_starts)
         raise UnsupportedCommentRangeError(
             f"comment range(s) [{unclosed}] on paragraph '{path}' "
-            "have no matching commentRangeEnd in this paragraph; comment "
-            "ranges that cross paragraphs or are left unclosed are not "
-            "supported by the range view"
+            f"have no matching commentRangeEnd in this paragraph{_UNSUPPORTED_RANGE_DETAIL}"
         )
     ranges.sort(key=lambda item: (item.start, item.sequence))
     return ranges

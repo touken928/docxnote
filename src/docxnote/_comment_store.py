@@ -29,7 +29,7 @@ class CommentStore:
 
     def __init__(self) -> None:
         self._records: list[CommentRecord] = []
-        self._positions: dict[int, int] = {}
+        self._by_id: dict[int, CommentRecord] = {}
         self._root_template: etree._Element | None = None
         self._next_id = 0
 
@@ -74,29 +74,29 @@ class CommentStore:
         return record
 
     def _append(self, record: CommentRecord) -> None:
-        self._positions[record.comment_id] = len(self._records)
         self._records.append(record)
+        self._by_id[record.comment_id] = record
 
     def get(self, comment_id: int) -> CommentRecord | None:
-        position = self._positions.get(comment_id)
-        return self._records[position] if position is not None else None
+        return self._by_id.get(comment_id)
 
     def render(self) -> bytes | None:
         if not self._records:
             return None
-        if self._root_template is None:
-            root = etree.Element(W + "comments", nsmap=NS)
-        else:
-            root = deepcopy(self._root_template)
+        root = (
+            etree.Element(W + "comments", nsmap=NS)
+            if self._root_template is None
+            else deepcopy(self._root_template)
+        )
         for record in self._records:
             # Match source ID lookup semantics even for duplicate IDs: the last
             # source element wins, while the original record order is retained.
-            current = self.get(record.comment_id)
-            assert current is not None
-            if current.source_element is not None:
-                root.append(deepcopy(current.source_element))
-            else:
-                root.append(_new_comment_element(record))
+            current = self._by_id[record.comment_id]
+            root.append(
+                deepcopy(current.source_element)
+                if current.source_element is not None
+                else _new_comment_element(record)
+            )
         return etree.tostring(
             root, xml_declaration=True, encoding="UTF-8", standalone=True
         )

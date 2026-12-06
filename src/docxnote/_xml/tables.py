@@ -112,25 +112,22 @@ def parse_table_grid(table: etree._Element) -> tuple[tuple[CellRegion, ...], ...
         row_map: dict[int, CellRegion] = {}
         col = row.before
         for cell in row.cells:
-            while col in row_map:
-                col += 1
             origin = active_merges.get(col) if cell.merge == "continue" else None
             if origin is None:
                 origin = CellRegion(cell.element, row_index, col, cell.colspan)
             else:
                 origin.extend_to(row_index + 1)
-            if cell.merge != "continue":
-                for lane in range(col, col + cell.colspan):
-                    active_merges.pop(lane, None)
-                    if cell.merge == "restart":
-                        active_merges[lane] = origin
             for lane in range(col, col + cell.colspan):
                 row_map[lane] = origin
+                if cell.merge == "restart":
+                    active_merges[lane] = origin
+                elif cell.merge is None:
+                    active_merges.pop(lane, None)
             col += cell.colspan
         # Preserve the existing fallback for a merge lane with no explicit
         # continuation cell, but never fill gridBefore/gridAfter coordinates.
         for col, origin in active_merges.items():
-            if row.before <= col < row_end and col not in row_map:
+            if col not in row_map:
                 origin.extend_to(row_index + 1)
                 row_map[col] = origin
         if grid is None and row_map:
@@ -138,8 +135,7 @@ def parse_table_grid(table: etree._Element) -> tuple[tuple[CellRegion, ...], ...
         row_maps.append(row_map)
     return tuple(
         tuple(
-            row_map[col] if col in row_map else CellRegion(None, row_index, col)
-            for col in range(width)
+            row_map.get(col) or CellRegion(None, row_index, col) for col in range(width)
         )
         for row_index, row_map in enumerate(row_maps)
     )

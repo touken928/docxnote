@@ -35,6 +35,16 @@ def comment_path(paragraph_path: str, comment_id: int) -> str:
     return f"{paragraph_path}{COMMENT_SEP}{comment_id}"
 
 
+def _parse_nonnegative_int(raw: str, label: str) -> int:
+    try:
+        value = int(raw)
+    except ValueError as e:
+        raise ValueError(f"invalid {label}: {raw!r}") from e
+    if value < 0:
+        raise ValueError(f"{label} must be >= 0, got {value}")
+    return value
+
+
 def parse_path(path: str) -> tuple[list[tuple[str, int]], int | None]:
     """Return ``(segments, comment_id)`` from a string address.
 
@@ -50,17 +60,11 @@ def parse_path(path: str) -> tuple[list[tuple[str, int]], int | None]:
 
     comment_id: int | None = None
     if COMMENT_SEP in raw:
-        base, cid_str = raw.split(COMMENT_SEP, 1)
+        raw, cid_str = raw.split(COMMENT_SEP, 1)
         cid_str = cid_str.strip()
         if not cid_str:
             raise ValueError(f"missing comment id after '#': {path!r}")
-        try:
-            comment_id = int(cid_str)
-        except ValueError as e:
-            raise ValueError(f"invalid comment id: {cid_str!r}") from e
-        if comment_id < 0:
-            raise ValueError(f"comment_id must be >= 0, got {comment_id}")
-        raw = base
+        comment_id = _parse_nonnegative_int(cid_str, "comment id")
 
     segments: list[tuple[str, int]] = []
     for part in raw.split(SEP):
@@ -69,18 +73,10 @@ def parse_path(path: str) -> tuple[list[tuple[str, int]], int | None]:
             continue
         if ":" not in part:
             raise ValueError(f"invalid path segment: {part!r}")
-        kind, idx_str = part.split(":", 1)
-        kind = kind.strip()
-        idx_str = idx_str.strip()
+        kind, idx_str = (piece.strip() for piece in part.split(":", 1))
         if kind not in _SEGMENT_KINDS:
             raise ValueError(f"invalid segment kind: {kind!r}")
-        try:
-            idx = int(idx_str)
-        except ValueError as e:
-            raise ValueError(f"invalid segment index: {idx_str!r}") from e
-        if idx < 0:
-            raise ValueError(f"segment index must be >= 0, got {idx}")
-        segments.append((kind, idx))
+        segments.append((kind, _parse_nonnegative_int(idx_str, "segment index")))
 
     if not segments:
         raise ValueError(f"path has no segments: {path!r}")

@@ -89,8 +89,6 @@ def split_run_at_boundary(paragraph: etree._Element, boundary: int) -> None:
 
 def split_run(span: RunSpan, offset: int) -> None:
     """Split a run without losing properties or non-text children."""
-    if not 0 < offset < span.end - span.start:
-        return
     run = span.element
     before = etree.Element(run.tag, attrib=dict(run.attrib), nsmap=run.nsmap)
     after = etree.Element(run.tag, attrib=dict(run.attrib), nsmap=run.nsmap)
@@ -116,6 +114,4 @@ def split_run(span: RunSpan, offset: int) -> None:
             target.append(deepcopy(child))
         position += len(text)
     index = span.parent.index(run)
-    span.parent.remove(run)
-    span.parent.insert(index, before)
-    span.parent.insert(index + 1, after)
+    span.parent[index : index + 1] = [before, after]

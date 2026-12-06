@@ -111,15 +111,14 @@ class DocxPackage:
 
     @staticmethod
     def _next_relationship_id(root: etree._Element) -> str:
-        maximum = 0
-        for relationship in root:
-            identifier = relationship.get("Id", "")
-            if identifier.startswith("rId"):
-                try:
-                    maximum = max(maximum, int(identifier[3:]))
-                except ValueError:
-                    pass
-        return f"rId{maximum + 1}"
+        ids = (
+            int(rid[3:])
+            for rel in root
+            if (rid := rel.get("Id", "")).startswith("rId")
+            and rid[3:].isascii()
+            and rid[3:].isdigit()
+        )
+        return f"rId{max(ids, default=0) + 1}"
 
     def _content_types(self, include_comments: bool) -> bytes:
         root = etree.fromstring(self.read(CONTENT_TYPES_PART))

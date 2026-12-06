@@ -24,30 +24,31 @@ class Table:
         self._state = document._state
         self._path = path
         with self._state.lock:
-            regions = parse_table_grid(element)
             cells: dict[CellRegion, Cell] = {}
-            matrix: list[tuple[Cell, ...]] = []
-            for row in regions:
-                row_cells: list[Cell] = []
-                for region in row:
-                    if region not in cells:
-                        cell = Cell(
-                            region.element,
-                            self,
-                            region.row,
-                            region.col,
-                            region.colspan,
-                            path=join_path(
-                                path,
-                                build_segment("r", region.row),
-                                build_segment("c", region.col),
-                            ),
-                            rowspan=region.rowspan,
-                        )
-                        cells[region] = cell
-                    row_cells.append(cells[region])
-                matrix.append(tuple(row_cells))
-            self._matrix = tuple(matrix)
+
+            def cell_for(region: CellRegion) -> Cell:
+                cell = cells.get(region)
+                if cell is None:
+                    cell = Cell(
+                        region.element,
+                        self,
+                        region.row,
+                        region.col,
+                        region.colspan,
+                        path=join_path(
+                            path,
+                            build_segment("r", region.row),
+                            build_segment("c", region.col),
+                        ),
+                        rowspan=region.rowspan,
+                    )
+                    cells[region] = cell
+                return cell
+
+            self._matrix = tuple(
+                tuple(cell_for(region) for region in row)
+                for row in parse_table_grid(element)
+            )
 
     @property
     def path(self) -> str:
@@ -100,8 +101,6 @@ class Cell:
 
     def bounds(self) -> tuple[int, int, int, int]:
         """Return half-open (top, left, bottom, right) logical coordinates."""
-        if self._element is None:
-            return self._row, self._col, self._row + 1, self._col + 1
         return (
             self._row,
             self._col,

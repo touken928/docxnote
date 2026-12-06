@@ -10,7 +10,7 @@ from lxml import etree
 from ._paths import build_segment, comment_path, join_path, parse_path
 from ._state import DocumentOwner
 from ._xml.blocks import iter_block_elements
-from ._xml.namespaces import W, local_name
+from ._xml.namespaces import W
 
 if TYPE_CHECKING:
     from .comments import Comment
@@ -18,28 +18,35 @@ if TYPE_CHECKING:
     from .table import Cell, Table
 
 
-def collect_blocks(
-    container: etree._Element | None, owner: DocumentOwner, parent_path: str = ""
-) -> tuple[Paragraph | Table, ...]:
+def _make_block(
+    element: etree._Element,
+    owner: DocumentOwner,
+    kind: str,
+    index: int,
+    parent_path: str = "",
+) -> Paragraph | Table:
     # The factory is the only layer that needs concrete view constructors.
     # Deferred imports let Cell delegate child construction back to the factory.
     from .paragraph import Paragraph
     from .table import Table
 
+    path = join_path(parent_path, build_segment(kind, index))
+    return (
+        Paragraph(element, owner, path) if kind == "p" else Table(element, owner, path)
+    )
+
+
+def collect_blocks(
+    container: etree._Element | None, owner: DocumentOwner, parent_path: str = ""
+) -> tuple[Paragraph | Table, ...]:
     if container is None:
         return ()
     blocks: list[Paragraph | Table] = []
     counts = {"p": 0, "t": 0}
     for element in iter_block_elements(container):
-        kind = "p" if local_name(element) == "p" else "t"
-        path = join_path(parent_path, build_segment(kind, counts[kind]))
+        kind = "p" if element.tag == W + "p" else "t"
+        blocks.append(_make_block(element, owner, kind, counts[kind], parent_path))
         counts[kind] += 1
-        view = (
-            Paragraph(element, owner, path)
-            if kind == "p"
-            else Table(element, owner, path)
-        )
-        blocks.append(view)
     return tuple(blocks)
 
 
@@ -85,21 +92,13 @@ def _select_block(
     index: int,
     parent_path: str = "",
 ) -> Paragraph | Table:
-    from .paragraph import Paragraph
-    from .table import Table
-
     target_tag = W + ("p" if kind == "p" else "tbl")
     if container is not None:
         matched = 0
         for element in iter_block_elements(container):
             if element.tag == target_tag:
                 if matched == index:
-                    path = join_path(parent_path, build_segment(kind, index))
-                    return (
-                        Paragraph(element, owner, path)
-                        if kind == "p"
-                        else Table(element, owner, path)
-                    )
+                    return _make_block(element, owner, kind, index, parent_path)
                 matched += 1
     suffix = f" in {parent_path!r}" if parent_path else ""
     name = "paragraph" if kind == "p" else "table"
