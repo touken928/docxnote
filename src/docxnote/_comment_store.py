@@ -37,7 +37,9 @@ class CommentStore:
     def parse(cls, data: bytes) -> "CommentStore":
         store = cls()
         root = etree.fromstring(data)
-        store._root_template = deepcopy(root)
+        store._root_template = etree.Element(
+            root.tag, attrib=dict(root.attrib), nsmap=root.nsmap
+        )
         for element in root:
             raw_id = element.get(W + "id")
             if not raw_id:
@@ -52,7 +54,7 @@ class CommentStore:
                     _comment_text(element),
                     element.get(W + "author", "") or "",
                     _parse_date(element.get(W + "date")),
-                    deepcopy(element),
+                    element,
                 )
             )
             store._next_id = max(store._next_id, comment_id + 1)
@@ -86,8 +88,6 @@ class CommentStore:
             root = etree.Element(W + "comments", nsmap=NS)
         else:
             root = deepcopy(self._root_template)
-            for child in list(root):
-                root.remove(child)
         for record in self._records:
             # Match source ID lookup semantics even for duplicate IDs: the last
             # source element wins, while the original record order is retained.
@@ -115,11 +115,8 @@ def _parse_date(value: str | None) -> datetime | None:
     """Interpret w:date without changing the preserved source attribute."""
     if not value or not value.strip():
         return None
-    value = value.strip()
-    if value.endswith("Z"):
-        value = value[:-1] + "+00:00"
     try:
-        return datetime.fromisoformat(value)
+        return datetime.fromisoformat(value.strip())
     except ValueError:
         return None
 

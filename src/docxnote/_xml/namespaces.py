@@ -13,4 +13,7 @@ XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 
 def local_name(element: etree._Element) -> str:
     """Return an element's local name, ignoring XML comments and processing instructions."""
-    return etree.QName(element).localname if isinstance(element.tag, str) else ""
+    tag = element.tag
+    if not isinstance(tag, str):
+        return ""
+    return tag.rpartition("}")[2]

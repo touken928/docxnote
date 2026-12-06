@@ -40,12 +40,20 @@ class CellRegion:
         self.rowspan = max(self.rowspan, bottom - self.row)
 
 
-def _integer_property(element: etree._Element | None, path: str, default: int) -> int:
+def _integer_property(
+    element: etree._Element | None, path: str, default: int, *, minimum: int = 0
+) -> int:
     if element is None:
         return default
     property_element = element.find(path, NS)
     value = property_element.get(W + "val") if property_element is not None else None
-    return int(value) if value else default
+    if not value:
+        return default
+    try:
+        parsed = int(value)
+    except ValueError:
+        return default
+    return parsed if parsed >= minimum else default
 
 
 def _parse_row(row: etree._Element) -> RowSpec:
@@ -65,7 +73,9 @@ def _parse_row(row: etree._Element) -> RowSpec:
             )
         cells.append(
             CellSpec(
-                element, _integer_property(cell_properties, "./w:gridSpan", 1), merge
+                element,
+                _integer_property(cell_properties, "./w:gridSpan", 1, minimum=1),
+                merge,
             )
         )
     return RowSpec(

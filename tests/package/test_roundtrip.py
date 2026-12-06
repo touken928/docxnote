@@ -55,7 +55,15 @@ def test_new_comments_have_matching_parts_relationships_and_anchors(count):
             == expected_ids
         )
     if count:
+        assert (
+            rels[0].tag
+            == "{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"
+        )
         assert rels[0].get("Target") == "comments.xml"
+        assert (
+            overrides[0].tag
+            == "{http://schemas.openxmlformats.org/package/2006/content-types}Override"
+        )
         assert overrides[0].get("ContentType") == COMMENTS_CONTENT_TYPE
         comments = etree.fromstring(parts["word/comments.xml"])
         assert comments.tag == f"{{{NS['w']}}}comments"

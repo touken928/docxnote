@@ -42,8 +42,8 @@ class Table:
                                 build_segment("r", region.row),
                                 build_segment("c", region.col),
                             ),
+                            rowspan=region.rowspan,
                         )
-                        cell._rowspan = region.rowspan
                         cells[region] = cell
                     row_cells.append(cells[region])
                 matrix.append(tuple(row_cells))
@@ -78,13 +78,14 @@ class Cell:
         col: int,
         colspan: int = 1,
         path: str = "",
+        rowspan: int = 1,
     ) -> None:
         self._element = element
         self._state = document._state
         self._row = row
         self._col = col
         self._colspan = colspan
-        self._rowspan = 1
+        self._rowspan = rowspan
         self._path = path
 
     @property

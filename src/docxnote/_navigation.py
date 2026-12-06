@@ -10,7 +10,7 @@ from lxml import etree
 from ._paths import build_segment, comment_path, join_path, parse_path
 from ._state import DocumentOwner
 from ._xml.blocks import iter_block_elements
-from ._xml.namespaces import local_name
+from ._xml.namespaces import W, local_name
 
 if TYPE_CHECKING:
     from .comments import Comment
@@ -79,18 +79,31 @@ def resolve_path(owner: DocumentOwner, path: str) -> Paragraph | Table | Cell | 
 
 
 def _select_block(
-    blocks: tuple[Paragraph | Table, ...], kind: str, index: int, parent_path: str = ""
+    container: etree._Element | None,
+    owner: DocumentOwner,
+    kind: str,
+    index: int,
+    parent_path: str = "",
 ) -> Paragraph | Table:
     from .paragraph import Paragraph
     from .table import Table
 
-    block_type = Paragraph if kind == "p" else Table
-    matches = [block for block in blocks if isinstance(block, block_type)]
-    if index >= len(matches):
-        suffix = f" in {parent_path!r}" if parent_path else ""
-        name = "paragraph" if kind == "p" else "table"
-        raise LookupError(f"{name} index out of range: {kind}:{index}{suffix}")
-    return matches[index]
+    target_tag = W + ("p" if kind == "p" else "tbl")
+    if container is not None:
+        matched = 0
+        for element in iter_block_elements(container):
+            if element.tag == target_tag:
+                if matched == index:
+                    path = join_path(parent_path, build_segment(kind, index))
+                    return (
+                        Paragraph(element, owner, path)
+                        if kind == "p"
+                        else Table(element, owner, path)
+                    )
+                matched += 1
+    suffix = f" in {parent_path!r}" if parent_path else ""
+    name = "paragraph" if kind == "p" else "table"
+    raise LookupError(f"{name} index out of range: {kind}:{index}{suffix}")
 
 
 def _navigate(
@@ -102,7 +115,7 @@ def _navigate(
     if first_kind not in {"p", "t"}:
         raise ValueError(f"first segment must be 'p' or 't', got {first_kind!r}")
     current: Paragraph | Table | Cell = _select_block(
-        collect_blocks(owner._state.body, owner), first_kind, first_index
+        owner._state.body, owner, first_kind, first_index
     )
     position = 1
     while position < len(segments):
@@ -125,7 +138,9 @@ def _navigate(
         elif isinstance(current, Cell):
             if kind not in {"p", "t"}:
                 raise ValueError(f"after cell expected 'p:' or 't:', got {kind!r}")
-            current = _select_block(current.blocks(), kind, index, current.path)
+            current = _select_block(
+                current._element, current, kind, index, current.path
+            )
             position += 1
         else:
             raise ValueError(

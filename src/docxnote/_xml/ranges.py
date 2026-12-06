@@ -93,7 +93,8 @@ def insert_comment_markers(
 ) -> None:
     """Insert both anchors and the reference after splitting boundary runs."""
     split_run_at_boundary(paragraph, end)
-    split_run_at_boundary(paragraph, start)
+    if start != end:
+        split_run_at_boundary(paragraph, start)
     attributes = {W + "id": str(comment_id)}
     start_marker = etree.Element(W + "commentRangeStart", attrib=attributes)
     end_marker = etree.Element(W + "commentRangeEnd", attrib=attributes)
@@ -116,10 +117,9 @@ def _find_boundary(
         length = text_length(child)
         if length == 0:
             continue
-        if tag == "r":
-            if boundary <= position:
-                return InsertionPoint(container, index)
-        elif position <= boundary <= position + length:
+        if boundary <= position:
+            return InsertionPoint(container, index)
+        if tag != "r" and position < boundary < position + length:
             return _find_boundary(child, boundary, position)
         position += length
     return InsertionPoint(container, len(container))

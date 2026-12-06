@@ -62,7 +62,7 @@ class DocxDocument:
         with self._state.lock:
             return tuple(
                 comment
-                for paragraph in self.iter_paragraphs()
+                for paragraph in iter_paragraphs(self.blocks())
                 for comment in paragraph.comments
             )
 

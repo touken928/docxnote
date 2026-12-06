@@ -9,6 +9,11 @@ from lxml import etree
 COMMENTS_REL_TYPE = (
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments"
 )
+RELS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
+CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
+COMMENTS_CONTENT_TYPE = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"
+)
 DOCUMENT_PART = "word/document.xml"
 DOCUMENT_RELS_PART = "word/_rels/document.xml.rels"
 CONTENT_TYPES_PART = "[Content_Types].xml"
@@ -35,7 +40,10 @@ class DocxPackage:
                 target = relationship.get("Target")
                 if not target or relationship.get("TargetMode") == "External":
                     raise ValueError("comments relationship must target a package part")
-                return posixpath.normpath(posixpath.join("/word", target)).lstrip("/")
+                part = posixpath.normpath(posixpath.join("/word", target)).lstrip("/")
+                if not part:
+                    raise ValueError("comments relationship must target a package part")
+                return part
         return "word/comments.xml"
 
     def render(
@@ -80,12 +88,8 @@ class DocxPackage:
         except KeyError:
             if not include_comments:
                 return None
-            root = etree.Element(
-                "Relationships",
-                nsmap={
-                    None: "http://schemas.openxmlformats.org/package/2006/relationships"
-                },
-            )
+            root = etree.Element(f"{{{RELS_NS}}}Relationships", nsmap={None: RELS_NS})
+        namespace = etree.QName(root).namespace or RELS_NS
         has_comments = False
         for relationship in list(root):
             if relationship.get("Type") == COMMENTS_REL_TYPE:
@@ -96,7 +100,7 @@ class DocxPackage:
         if include_comments and not has_comments:
             etree.SubElement(
                 root,
-                "Relationship",
+                f"{{{namespace}}}Relationship",
                 attrib={
                     "Id": self._next_relationship_id(root),
                     "Type": COMMENTS_REL_TYPE,
@@ -119,9 +123,7 @@ class DocxPackage:
 
     def _content_types(self, include_comments: bool) -> bytes:
         root = etree.fromstring(self.read(CONTENT_TYPES_PART))
-        namespace = root.nsmap.get(
-            None, "http://schemas.openxmlformats.org/package/2006/content-types"
-        )
+        namespace = etree.QName(root).namespace or CONTENT_TYPES_NS
         for override in list(root):
             if override.get("PartName") == "/" + self.comments_part:
                 root.remove(override)
@@ -131,7 +133,7 @@ class DocxPackage:
                 f"{{{namespace}}}Override",
                 attrib={
                     "PartName": "/" + self.comments_part,
-                    "ContentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml",
+                    "ContentType": COMMENTS_CONTENT_TYPE,
                 },
             )
         return etree.tostring(root, xml_declaration=True, encoding="UTF-8")

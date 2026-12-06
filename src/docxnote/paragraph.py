@@ -85,6 +85,8 @@ class Paragraph:
         """
         with self._state.lock:
             ranges = collect_comment_ranges(self._element, self._path)
+            if not ranges:
+                return ()
             result: list[Comment] = []
             length = len(self.text)
             for span in ranges:

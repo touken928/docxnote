@@ -39,7 +39,7 @@ uv run pytest tests/package/test_roundtrip.py
 uv run pytest --cov=docxnote --cov-report=term-missing
 ```
 
-The current suite contains 140 behavior tests. The suite is intentionally
+The current suite contains 143 behavior tests. The suite is intentionally
 smaller than the historical test layout: repeated setup, duplicate roundtrip
 assertions, and tests that only checked that rendering returned bytes have been
 removed. Each remaining test should assert a public result, a rendered package
