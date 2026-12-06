@@ -39,7 +39,7 @@ uv run pytest tests/package/test_roundtrip.py
 uv run pytest --cov=docxnote --cov-report=term-missing
 ```
 
-The current suite contains 177 behavior tests. The suite is intentionally
+The current suite contains 140 behavior tests. The suite is intentionally
 smaller than the historical test layout: repeated setup, duplicate roundtrip
 assertions, and tests that only checked that rendering returned bytes have been
 removed. Each remaining test should assert a public result, a rendered package
@@ -54,7 +54,6 @@ invariant, or a synchronization guarantee.
 | [package/](package/) | Parts, relationships, content types, source XML preservation | [Part paths](package/test_part_paths.py), [roundtrip](package/test_roundtrip.py) |
 | [tables/](tables/) | Cell content, nested tables, merges, omitted grid lanes | [Grid lanes](tables/test_grid_lanes.py), [nested tables](tables/test_nested.py) |
 | [text/](text/) | Text views, inline containers, text boxes, whitespace, coordinates | [Text scope](text/test_text.py), [inline content](text/test_inline_content.py) |
-| [shell/](shell/) | Commands, filters, paging, comments, concurrency | [Shell behavior](shell/test_shell.py) |
 
 Shared generators live in [support/docx.py](support/docx.py) and
 [support/comments.py](support/comments.py). They create source documents and

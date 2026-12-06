@@ -2,9 +2,9 @@
 
 ## Project Structure & Module Organization
 
-- `src/docxnote/`: document/package handling, paragraphs, tables, comments, paths, and the in-memory shell.
-- `tests/`: pytest suites grouped by behavior into `comments/`, `document/`, `package/`, `shell/`, `tables/`, and `text/`. Shared generators live in `tests/support/`; DOCX inputs are generated with `python-docx`, not stored as assets.
-- `docs/`: authoritative English/Chinese API and Shell references. README files provide installation and minimal examples.
+- `src/docxnote/`: document/package handling, paragraphs, tables, comments, and paths.
+- `tests/`: pytest suites grouped by behavior into `comments/`, `document/`, `package/`, `tables/`, and `text/`. Shared generators live in `tests/support/`; DOCX inputs are generated with `python-docx`, not stored as assets.
+- `docs/`: authoritative English/Chinese API references. README files provide installation and minimal examples.
 
 ## Build, Test, and Development Commands
 
@@ -30,7 +30,7 @@ Keep patches focused. Expose text views and high-level objects; encapsulate Word
 
 ### Module Boundaries
 
-Keep the public API stable during internal refactors, including names, argument defaults, properties, path syntax, comment policies, and Shell commands. Underscore-prefixed modules and attributes are internal.
+Keep the public API stable during internal refactors, including names, argument defaults, properties, path syntax, and comment policies. Underscore-prefixed modules and attributes are internal.
 
 | Module | Required responsibility |
 | --- | --- |
@@ -39,12 +39,11 @@ Keep the public API stable during internal refactors, including names, argument 
 | `table.py` | Construct public `Table` / `Cell` views and maintain one immutable coordinate matrix. |
 | `comments.py` | Define immutable `Comment` snapshots and export the public range exception; do not store mutable records here. |
 | `_paths.py` | Parse and construct string addresses; leave structural validation and object lookup to navigation. |
-| `shell.py` | Parse commands, filter records, enforce output budgets, and track session comments; use high-level document operations. |
 | `_state.py` | Own shared XML roots, package, comment store, preservation policy, and the single document lock. |
 | `_package.py` | Handle ZIP parts, comment part paths, relationships, and content types; do not interpret paragraph text or anchors. |
 | `_comment_store.py` | Own IDs, ordered records, metadata, and preserved source comment XML; do not manage anchors or ZIP paths. |
 | `_navigation.py` | Centralize view construction, block traversal, merged-cell deduplication, and path resolution. |
-| `_xml/` | Implement namespaces, block traversal, text coordinates, anchors, and grid parsing independently of document state, locks, Shell, and public view objects. |
+| `_xml/` | Implement namespaces, block traversal, text coordinates, anchors, and grid parsing independently of document state, locks, and public view objects. |
 
 Keep `__init__.py` limited to public exports. Import internal dependencies from their defining modules, never through the package entry point. Preserve the `namespaces.NS` compatibility import. Use `TYPE_CHECKING` for type-only view references. Keep deferred concrete-view imports at the navigation construction boundary so `Cell.blocks()` can construct nested views without an import-time cycle. Pass shared state through `DocumentOwner`; do not make child views call back into the public document facade.
 
@@ -52,8 +51,8 @@ Name public-facing modules without a leading underscore. Prefix internal-only mo
 
 ### State, Locking, and Caches
 
-- Use one `DocumentState` and one reentrant lock per document, shared by every view and bound Shell session. Hold it for package access, shared XML access, record creation, and anchor changes. XML helpers and the comment store rely on their callers' operation boundaries; do not introduce independent locks.
-- Hold the document lock for an entire Shell command, including validation, pipeline evaluation, writes, result collection, and session bookkeeping. For `DocxDocument.iter_paragraphs()`, snapshot wrappers under the lock and release it before yielding. Wrappers remain live views, not complete XML snapshots.
+- Use one `DocumentState` and one reentrant lock per document, shared by every view. Hold it for package access, shared XML access, record creation, and anchor changes. XML helpers and the comment store rely on their callers' operation boundaries; do not introduce independent locks.
+- For `DocxDocument.iter_paragraphs()`, snapshot wrappers under the lock and release it before yielding. Wrappers remain live views, not complete XML snapshots.
 - Construct table matrices and cell bounds under the lock and keep them unchanged after publication.
 - Cache paragraph text only while supported mutations preserve visible text. Read comment ranges afresh so older wrappers observe comments added through other wrappers. Before introducing text editing, implement shared cache invalidation.
 
@@ -80,7 +79,7 @@ Verify compatibility through public views and rendered/reparsed packages rather 
 
 ## Documentation Maintenance
 
-Update both README languages and `docs/API.md` / `docs/API_zh.md` for public API or behavior changes. Update `docs/SHELL.md` / `docs/SHELL_zh.md` for Shell changes and `tests/README.md` for test-layout/command changes. Keep README examples minimal, API methods under their objects, and framework integration after direct Shell usage. Preserve navigation links and moved-section anchors. Retain README badges and centered H1 titles.
+Update both README languages and `docs/API.md` / `docs/API_zh.md` for public API or behavior changes, and `tests/README.md` for test-layout/command changes. Keep README examples minimal and API methods under their objects. Preserve navigation links and moved-section anchors. Retain README badges and centered H1 titles.
 
 Maintain internal architecture as enforceable rules in this `AGENTS.md`, not as separate architecture documents under `docs/`. Keep user-facing references focused on public interfaces and behavior.
 

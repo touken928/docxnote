@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/README_zh.md">简体中文</a> · <a href="docs/API.md">Python API</a> · <a href="docs/SHELL.md">Document shell</a> · <a href="tests/README.md">Development and tests</a>
+  <a href="docs/README_zh.md">简体中文</a> · <a href="docs/API.md">Python API</a> · <a href="tests/README.md">Development and tests</a>
 </p>
 
 ## Installation
@@ -53,7 +53,6 @@ path construction and parsing helpers are internal.
 | Task | Start here |
 | --- | --- |
 | Read text, inspect tables, or add comments from Python | [Python API](docs/API.md) |
-| Search and annotate with a bounded command interface, including agent tools | [DocxShell guide](docs/SHELL.md) |
 | Run checks or contribute a fix | [Development and tests](tests/README.md) |
 
 Paragraph traversal includes tables, nested tables, and block content controls,
@@ -68,6 +67,5 @@ comment range reading supports single-paragraph ranges. See
 | --- | --- | --- |
 | Installation and quick start | This page | [入门](docs/README_zh.md) |
 | Python API and behavior | [API](docs/API.md) | [API 参考](docs/API_zh.md) |
-| Document shell and integration | [Shell](docs/SHELL.md) | [Shell 指南](docs/SHELL_zh.md) |
 
 Repository maintenance rules are in [AGENTS.md](AGENTS.md).

@@ -1,6 +1,6 @@
 # Python API 参考
 
-[入门](README_zh.md) · [English](API.md) · [Shell 指南](SHELL_zh.md)
+[入门](README_zh.md) · [English](API.md)
 
 **docxnote** 的完整接口与用法说明。极简示例见 [README_zh.md](README_zh.md)。
 
@@ -14,7 +14,6 @@
 - [Table](#table) / [Cell](#cell)：表格坐标和单元格内容
 - [路径](#可寻址单元path)：地址格式与对象定位
 - [高级用法](#高级用法)：嵌套表格、多条批注、合并单元格
-- [DocxShell / ShellResult](SHELL_zh.md#python-api)：命令接口的独立参考
 
 ## DocxDocument
 
@@ -114,7 +113,7 @@ doc.render()
 
 同一 `DocxDocument` 实例可在多线程中安全使用（内部使用可重入锁串行化访问）；不同实例可并行处理。多进程请各自 `parse` 得到独立实例。
 
-文档的所有视图和 Shell 会话共用此锁。迭代器向调用方返回段落包装器前会释放锁。
+文档的所有视图共用此锁。迭代器向调用方返回段落包装器前会释放锁。
 
 ## Paragraph
 
@@ -129,8 +128,7 @@ text = paragraph.text
 返回段落文本，保留换行符（`\n`）和制表符（`\t`），包含超链接与行内
 内容控件。run 内嵌文本框属于独立段落，其文本不计入宿主段落的文本和字符偏移。
 文本框在渲染时保留，但不通过 `blocks()`、`iter_paragraphs()` 或批注范围视图
-暴露；`DocxShell` 采用相同范围。文本读取、run 拆分及批注锚点读写统一使用
-宿主段落的坐标。
+暴露。文本读取、run 拆分及批注锚点读写统一使用宿主段落的坐标。
 
 <a id="paragraph-comment"></a>
 

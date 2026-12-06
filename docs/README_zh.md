@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="../README.md">English</a> · <a href="API_zh.md">Python API</a> · <a href="SHELL_zh.md">文档 Shell</a> · <a href="../tests/README.md">开发与测试</a>
+  <a href="../README.md">English</a> · <a href="API_zh.md">Python API</a> · <a href="../tests/README.md">开发与测试</a>
 </p>
 
 ## 安装
@@ -51,7 +51,6 @@ Path("reviewed.docx").write_bytes(doc.render())
 | 任务 | 从这里开始 |
 | --- | --- |
 | 用 Python 读取文本、检查表格或添加批注 | [Python API](API_zh.md) |
-| 通过有输出上限的命令接口检索、批注，或接入 Agent 工具 | [DocxShell 指南](SHELL_zh.md) |
 | 运行检查或贡献修复 | [开发与测试](../tests/README.md) |
 
 段落遍历包含表格、嵌套表格和块级内容控件，合并单元格只访问一次。
@@ -65,6 +64,5 @@ Path("reviewed.docx").write_bytes(doc.render())
 | --- | --- | --- |
 | 安装与快速开始 | [Getting started](../README.md) | 本页 |
 | Python API 与行为 | [API](API.md) | [API 参考](API_zh.md) |
-| 文档 Shell 与接入 | [Shell](SHELL.md) | [Shell 指南](SHELL_zh.md) |
 
 仓库维护约定见 [AGENTS.md](../AGENTS.md)。

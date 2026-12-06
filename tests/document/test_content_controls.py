@@ -1,12 +1,10 @@
 """Block content controls are transparent to paths and document traversal."""
 
-import json
-
 from docx import Document
 from lxml import etree
 import pytest
 
-from docxnote import DocxDocument, DocxShell, Paragraph
+from docxnote import DocxDocument, Paragraph
 from docxnote.namespaces import NS
 from tests.support.docx import save_docx
 
@@ -57,12 +55,6 @@ def test_nested_content_controls_expose_paragraphs_and_tables(in_cell):
     paragraph = doc.resolve(prefix + "p:0")
     assert isinstance(paragraph, Paragraph)
     paragraph.comment("control note", 1, 4)
-    shell = DocxShell(doc)
-    result = shell.run("docx")
-    assert result["exit_code"] == 0
-    assert [
-        (r["path"], r["text"]) for r in map(json.loads, result["stdout"].splitlines())
-    ] == expected
     reopened = DocxDocument.parse(doc.render(), keep_comments=True)
     assert [(c.path, c.start, c.end) for c in reopened.comments()] == [
         (prefix + "p:0#0", 1, 4)

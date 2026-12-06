@@ -15,7 +15,6 @@ from .document import DocxDocument
 from .paragraph import Paragraph
 from .table import Table, Cell
 from .comments import Comment, UnsupportedCommentRangeError
-from .shell import DocxShell, ShellResult
 
 __all__ = [
     "DocxDocument",
@@ -24,6 +23,4 @@ __all__ = [
     "Cell",
     "Comment",
     "UnsupportedCommentRangeError",
-    "DocxShell",
-    "ShellResult",
 ]

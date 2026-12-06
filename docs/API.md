@@ -1,6 +1,6 @@
 # Python API reference
 
-[Getting started](../README.md) · [简体中文](API_zh.md) · [Shell guide](SHELL.md)
+[Getting started](../README.md) · [简体中文](API_zh.md)
 
 Full interface and usage details for **docxnote**. For a minimal example, see the project [README](../README.md).
 
@@ -15,7 +15,6 @@ output bytes. Your application handles reading and writing files.
 - [Table](#table) / [Cell](#cell): grid coordinates and cell contents
 - [Paths](#addressable-units-paths): addresses and object resolution
 - [Advanced](#advanced): nested tables, multiple comments, merged cells
-- [DocxShell / ShellResult](SHELL.md#python-api): separate command-interface reference
 
 ## DocxDocument
 
@@ -114,7 +113,7 @@ Returns new DOCX as `bytes`. Comments are written during this step.
 
 A single `DocxDocument` instance is safe to use from multiple threads (internally serialized with a reentrant lock). Use separate instances for parallel work across threads. For multiple processes, call `parse` in each process.
 
-All views and Shell sessions for a document share that lock. Iterators release it
+All views for a document share that lock. Iterators release it
 before yielding wrappers to the caller.
 
 ## Paragraph
@@ -131,9 +130,8 @@ Paragraph text, including `\n` and `\t`, with hyperlinks and inline content
 controls included. Embedded text boxes inside runs belong to separate paragraphs:
 their text is excluded from the host paragraph text and character offsets. Text
 boxes are preserved during render but are not exposed by `blocks()`,
-`iter_paragraphs()`, or the comment range views. This scope also applies to
-`DocxShell`. Reading text, splitting runs, and reading/writing comment anchors
-use the same host-paragraph coordinates.
+`iter_paragraphs()`, or the comment range views. Reading text, splitting runs,
+and reading/writing comment anchors use the same host-paragraph coordinates.
 
 <a id="paragraph-comment"></a>
 
