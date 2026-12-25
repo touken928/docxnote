@@ -34,14 +34,20 @@ class _ContainerElements:
 
 
 class DocumentEngine:
-    """Owns shared XML, package, comment store, canonical caches, and one Lock.
+    """Owns shared XML, package, comment store, canonical caches, and locks.
 
-    All public entry points acquire ``self._lock`` once and delegate to internal
-    underscore helpers that never re-acquire the lock.
+    Locking rules (strictly acyclic):
+    - ``_lock`` guards the XML tree, caches, and comment store.
+    - ``_io_lock`` serializes ZIP archive I/O and lifecycle (``render``, ``save``,
+      ``close``); when both are needed, ``_io_lock`` is always acquired first and
+      ``_lock`` is released before streaming ZIP I/O.
+    - Immutable cached tuples/strings (``doc.blocks``, ``doc.paragraphs``,
+      ``cell.blocks``, ``paragraph.text``) use a uniform lock-free fast path.
     """
 
     __slots__ = (
         "_lock",
+        "_io_lock",
         "_package",
         "_comments",
         "_root",
@@ -53,6 +59,7 @@ class DocumentEngine:
         "_paragraphs_by_el",
         "_tables_by_el",
         "_views_by_path",
+        "_body_blocks",
         "_all_paragraphs",
         "_pending_anchors",
         "_anchored_paragraphs",
@@ -60,6 +67,7 @@ class DocumentEngine:
 
     def __init__(self, package: DocxPackage, *, keep_comments: bool) -> None:
         self._lock = Lock()
+        self._io_lock = Lock()
         self._package = package
         self._comments = CommentStore()
         self._keep_comments = keep_comments
@@ -70,6 +78,7 @@ class DocumentEngine:
         self._paragraphs_by_el: dict[etree._Element, Paragraph] = {}
         self._tables_by_el: dict[etree._Element, Table] = {}
         self._views_by_path: dict[str, Paragraph | Table | Cell] = {}
+        self._body_blocks: tuple[Paragraph | Table, ...] | None = None
         self._all_paragraphs: tuple[Paragraph, ...] | None = None
 
         self._pending_anchors: dict[etree._Element, list[PendingAnchor]] = {}
@@ -89,10 +98,18 @@ class DocumentEngine:
             strip_comment_markers(root)
 
     def blocks(self) -> tuple[Paragraph | Table, ...]:
+        cached = self._body_blocks
+        if cached is not None:
+            return cached
         with self._lock:
-            return self._blocks_for_container(self._body, "")
+            if self._body_blocks is None:
+                self._body_blocks = self._blocks_for_container(self._body, "")
+            return self._body_blocks
 
     def paragraphs(self) -> tuple[Paragraph, ...]:
+        cached = self._all_paragraphs
+        if cached is not None:
+            return cached
         with self._lock:
             return self._collect_all_paragraphs()
 
@@ -171,8 +188,10 @@ class DocumentEngine:
             return self._resolve_paragraph_comment(current, comment_id)
 
     def render(self) -> bytes:
-        with self._lock:
-            document_xml, comments_xml = self._serialize_parts()
+        with self._io_lock:
+            self._package.ensure_open()
+            with self._lock:
+                document_xml, comments_xml = self._serialize_parts()
             return self._package.render(
                 document_xml,
                 comments_xml,
@@ -180,8 +199,10 @@ class DocumentEngine:
             )
 
     def save(self, target: str | os.PathLike[str] | IO[bytes]) -> None:
-        with self._lock:
-            document_xml, comments_xml = self._serialize_parts()
+        with self._io_lock:
+            self._package.ensure_open()
+            with self._lock:
+                document_xml, comments_xml = self._serialize_parts()
             self._package.save(
                 target,
                 document_xml,
@@ -190,7 +211,7 @@ class DocumentEngine:
             )
 
     def close(self) -> None:
-        with self._lock:
+        with self._io_lock:
             self._package.close()
 
     def _serialize_parts(self) -> tuple[bytes, bytes | None]:
@@ -374,8 +395,9 @@ class DocumentEngine:
     def _ensure_paragraph_text(self, paragraph: Paragraph) -> tuple[str, bool]:
         if paragraph._text is None or paragraph._has_runs is None:
             text, has_runs = extract_paragraph_text(paragraph._element)
-            paragraph._text = text
+            # Publish _has_runs before _text so lock-free readers observe full state.
             paragraph._has_runs = has_runs
+            paragraph._text = text
         return paragraph._text, paragraph._has_runs
 
     def _flush_paragraph_anchors(self, element: etree._Element) -> None:

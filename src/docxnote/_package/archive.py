@@ -103,17 +103,17 @@ class DocxPackage:
             self._closed = True
             self._archive.close()
 
-    def _ensure_open(self) -> None:
+    def ensure_open(self) -> None:
         if self._closed:
             raise ValueError("Document archive is closed")
 
     def read(self, path: str) -> bytes:
-        self._ensure_open()
+        self.ensure_open()
         return self._archive.read(path)
 
     def find_comments_part(self) -> str:
         """Resolve the comments relationship relative to the document part."""
-        self._ensure_open()
+        self.ensure_open()
         try:
             root = etree.fromstring(self.read(DOCUMENT_RELS_PART), parser=XML_PARSER)
         except KeyError:
@@ -136,7 +136,7 @@ class DocxPackage:
         *,
         keep_comments: bool,
     ) -> bytes:
-        self._ensure_open()
+        self.ensure_open()
         replacements = self._build_replacements(
             document_xml, comments_xml, keep_comments=keep_comments
         )
@@ -153,7 +153,7 @@ class DocxPackage:
         keep_comments: bool,
     ) -> None:
         """Stream the updated archive to a file path or writable binary stream."""
-        self._ensure_open()
+        self.ensure_open()
         if isinstance(target, (bytes, bytearray, memoryview)):
             raise TypeError(
                 "save() expects a file path or writable binary stream; use doc.render() for bytes"

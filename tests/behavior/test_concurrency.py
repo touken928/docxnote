@@ -1,6 +1,7 @@
 """Thread-safety guarantees for concurrent comments, resolve, render, and save."""
 
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from pathlib import Path
 import threading
 
@@ -104,3 +105,38 @@ class TestConcurrency:
                 f1.result(timeout=10)
                 f2.result(timeout=10)
             assert len(doc.comments()) == 20
+
+    def test_streaming_save_does_not_block_concurrent_reads_or_comments(self, document):
+        # Warm cached structural properties so both fast-path and locked ops are tested.
+        _ = document.blocks
+        _ = document.paragraphs
+        writing_started = threading.Event()
+        allow_finish = threading.Event()
+
+        class GatedStream(BytesIO):
+            def write(self, b):
+                writing_started.set()
+                assert allow_finish.wait(timeout=5)
+                return super().write(b)
+
+        output = GatedStream()
+        worker = threading.Thread(target=document.save, args=(output,), daemon=True)
+        worker.start()
+        try:
+            assert writing_started.wait(timeout=5)
+            # While save() is blocked in ZIP I/O, reads and new comments must not block.
+            assert document.blocks[0] is document.paragraphs[0]
+            assert document.resolve("p:0") is document.paragraphs[0]
+            added = document.paragraphs[0].comment("during save", 0, 4)
+            assert added.path == "p:0#0"
+        finally:
+            allow_finish.set()
+            worker.join(timeout=5)
+
+        assert not worker.is_alive()
+        # Snapshot saved before the concurrent comment must remain clean and valid.
+        output.seek(0)
+        with DocxDocument.open(output, keep_comments=True) as saved:
+            assert saved.comments() == ()
+        # And the comment added during save is still present on the live document.
+        assert [c.text for c in document.comments()] == ["during save"]

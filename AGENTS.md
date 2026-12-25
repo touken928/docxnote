@@ -15,7 +15,7 @@ Run both full `pytest` and `pre-commit` (lockfile, Ruff, ty) before committing.
 ## Architecture & Code Rules
 
 - Keep `__init__.py` limited to public exports; underscore-prefixed packages, modules, and attributes are internal. Maintain an acyclic import graph without deferred view imports.
-- One non-reentrant `threading.Lock` per `DocumentEngine`: acquire it once at public boundaries and never re-acquire in internal helpers.
+- Use non-reentrant locks per `DocumentEngine`: `_lock` for XML/caches/comments and `_io_lock` for ZIP I/O (`render`/`save`/`close`), strictly ordered `_io_lock` -> `_lock` and releasing `_lock` before ZIP streaming. Keep lock-free fast paths uniform across all immutable cached views (`doc.blocks`, `doc.paragraphs`, `cell.blocks`, `paragraph.text`).
 - Treat `w:r` as leaves during host-paragraph traversal so embedded text boxes never affect host coordinates. Comment offsets must remain `[start, end)` in `paragraph.text`; before adding text editing, add cache invalidation for cached paragraph text.
 - Preserve existing comment XML, part paths, relationships, and untouched ZIP entry compression when `keep_comments=True` / saving. Only range views reject cross-paragraph or unpaired anchors; parsing and rendering must pass them through. Never close caller-supplied streams in `close()`.
 - Write English source docstrings and comments explaining non-obvious invariants rather than restating code.
