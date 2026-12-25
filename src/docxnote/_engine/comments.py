@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from lxml import etree
 
 from .._xml.tags import (
-    NS,
+    COMMENTS_NSMAP,
     W_AUTHOR,
     W_COMMENT,
     W_COMMENTS,
@@ -126,7 +126,7 @@ class CommentStore:
         if self._rendered_cache is not None:
             return self._rendered_cache
         if self._root is None:
-            self._root = etree.Element(W_COMMENTS, nsmap=NS)
+            self._root = etree.Element(W_COMMENTS, nsmap=COMMENTS_NSMAP)
         if self._flushed_count < len(self._records):
             for record in self._records[self._flushed_count :]:
                 self._root.append(_new_comment_element(record))

@@ -2,12 +2,9 @@
 
 from lxml import etree
 
-NS = {
-    "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
-    "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
-    "wp": "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
-}
-W = "{" + NS["w"] + "}"
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+COMMENTS_NSMAP = {"w": W_NS}
+W = "{" + W_NS + "}"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 
 # Disable libxml2 xml:id hash table construction for faster document parsing.

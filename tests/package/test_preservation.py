@@ -4,9 +4,8 @@ from lxml import etree
 import pytest
 
 from docxnote import DocxDocument
-from docxnote.namespaces import NS
 from tests.support.comments import make_docx_with_comment_markers
-from tests.support.docx import read_parts, write_parts, xml_part
+from tests.support.docx import NS, read_parts, write_parts, xml_part
 
 W = "{" + NS["w"] + "}"
 

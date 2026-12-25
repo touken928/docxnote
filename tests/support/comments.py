@@ -6,8 +6,7 @@ cross-paragraph/unpaired anchors and raw dates that the public writer cannot emi
 
 from lxml import etree
 
-from docxnote.namespaces import NS
-from .docx import build_docx, read_parts, write_parts
+from .docx import NS, build_docx, read_parts, write_parts
 
 W = "{" + NS["w"] + "}"
 COMMENTS_REL_TYPE = (

@@ -4,8 +4,7 @@ from docx import Document
 from lxml import etree
 
 from docxnote import DocxDocument, Paragraph
-from docxnote.namespaces import NS
-from tests.support.docx import save_docx, xml_part
+from tests.support.docx import NS, save_docx, xml_part
 
 
 W = "{" + NS["w"] + "}"

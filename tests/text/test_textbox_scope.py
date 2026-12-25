@@ -5,8 +5,7 @@ from lxml import etree
 import pytest
 
 from docxnote import DocxDocument, Paragraph, Comment
-from docxnote.namespaces import NS
-from tests.support.docx import save_docx, xml_part
+from tests.support.docx import NS, save_docx, xml_part
 
 
 @pytest.mark.parametrize("kind", ["pict", "drawing"])

@@ -8,8 +8,7 @@ import pytest
 from lxml import etree
 
 from docxnote import DocxDocument, Paragraph
-from docxnote.namespaces import NS
-from tests.support.docx import build_docx, read_parts, write_parts
+from tests.support.docx import NS, build_docx, read_parts, write_parts
 from tests.support.comments import COMMENTS_REL_TYPE
 
 

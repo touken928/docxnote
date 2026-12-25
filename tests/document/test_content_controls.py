@@ -5,8 +5,7 @@ from lxml import etree
 import pytest
 
 from docxnote import DocxDocument, Paragraph
-from docxnote.namespaces import NS
-from tests.support.docx import save_docx
+from tests.support.docx import NS, save_docx
 
 
 def _wrap(element):

@@ -58,14 +58,12 @@ class DocumentEngine:
         "_anchored_paragraphs",
     )
 
-    def __init__(self, package: DocxPackage) -> None:
+    def __init__(self, package: DocxPackage, *, keep_comments: bool) -> None:
         self._lock = Lock()
         self._package = package
         self._comments = CommentStore()
-        self._root: etree._Element | None = None
-        self._body: etree._Element | None = None
-        self._keep_comments = False
-        self._may_have_source_markers = False
+        self._keep_comments = keep_comments
+        self._may_have_source_markers = keep_comments
 
         self._container_elements: dict[etree._Element, _ContainerElements] = {}
         self._container_blocks: dict[etree._Element, tuple[Paragraph | Table, ...]] = {}
@@ -77,26 +75,18 @@ class DocumentEngine:
         self._pending_anchors: dict[etree._Element, list[PendingAnchor]] = {}
         self._anchored_paragraphs: set[etree._Element] = set()
 
-    def load(self, *, keep_comments: bool) -> None:
-        """Load XML and comment state before the DocxDocument is returned."""
-        with self._lock:
-            root = etree.fromstring(
-                self._package.read(DOCUMENT_PART), parser=XML_PARSER
-            )
-            self._root = root
-            self._body = root.find(W_BODY)
-            self._keep_comments = keep_comments
-            self._package.comments_part = self._package.find_comments_part()
-            if keep_comments:
-                self._may_have_source_markers = True
-                try:
-                    data = self._package.read(self._package.comments_part)
-                except KeyError:
-                    return
-                self._comments = CommentStore.parse(data)
-            else:
-                self._may_have_source_markers = False
-                strip_comment_markers(root)
+        root = etree.fromstring(self._package.read(DOCUMENT_PART), parser=XML_PARSER)
+        self._root: etree._Element = root
+        self._body: etree._Element | None = root.find(W_BODY)
+        self._package.comments_part = self._package.find_comments_part()
+        if keep_comments:
+            try:
+                data = self._package.read(self._package.comments_part)
+            except KeyError:
+                return
+            self._comments = CommentStore.parse(data)
+        else:
+            strip_comment_markers(root)
 
     def blocks(self) -> tuple[Paragraph | Table, ...]:
         with self._lock:
@@ -204,8 +194,6 @@ class DocumentEngine:
             self._package.close()
 
     def _serialize_parts(self) -> tuple[bytes, bytes | None]:
-        if self._root is None:
-            raise RuntimeError("Document XML is not loaded")
         self._flush_all_anchors()
         document_xml = etree.tostring(
             self._root, xml_declaration=True, encoding="UTF-8", standalone=True

@@ -7,13 +7,12 @@ from lxml import etree
 import pytest
 
 from docxnote import DocxDocument
-from docxnote.namespaces import NS
 from tests.support.comments import (
     COMMENTS_CONTENT_TYPE,
     COMMENTS_REL_TYPE,
     make_docx_with_comment_markers,
 )
-from tests.support.docx import build_docx, read_parts, xml_part
+from tests.support.docx import NS, build_docx, read_parts, xml_part
 
 
 @pytest.mark.parametrize("count", [0, 1, 3])

@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-- `src/docxnote/`: public document/view facades (`document.py`, `views.py`), compatibility namespace export (`namespaces.py`), and internal packages `_engine/`, `_package/`, and `_xml/`.
+- `src/docxnote/`: public document/view facades (`document.py`, `views.py`) and internal packages `_engine/`, `_package/`, and `_xml/`.
 - `tests/`: pytest suites grouped by behavior into `comments/`, `document/`, `package/`, `tables/`, and `text/`. Shared generators live in `tests/support/`; DOCX inputs are generated with `python-docx`, not stored as assets.
 - `docs/`: Chinese README (`docs/README_zh.md`). Root `README.md` and `docs/README_zh.md` provide installation, minimal examples, and the authoritative English/Chinese API references.
 
@@ -46,7 +46,7 @@ Underscore-prefixed packages, modules, and attributes are internal. Maintain an 
 | `_xml/text.py` | Host-paragraph text extraction, zero-allocation `run_text_length`, and single-pass multi-boundary run splitting. |
 | `_xml/anchors.py` | Single-pass comment range reading, batch $O(R + M \log M)$ anchor flushing, and single-pass C-level marker stripping. |
 
-Keep `__init__.py` limited to public exports. Import internal dependencies from their defining modules, never through the package entry point. Preserve the `namespaces.NS` compatibility import. Use `TYPE_CHECKING` in `views.py` for `DocumentEngine`.
+Keep `__init__.py` limited to public exports. Import internal dependencies from their defining modules, never through the package entry point. Use `TYPE_CHECKING` in `views.py` for `DocumentEngine`.
 
 ### State, Locking, and Caches
 
@@ -76,7 +76,7 @@ Prioritize partial/batched ranges, hyperlinks, content controls, text boxes, mer
 
 ## Documentation Maintenance
 
-Update both README languages (`README.md` and `docs/README_zh.md`) for public API or behavior changes, and `tests/README.md` for test-layout/command changes. Keep installation and quick-start examples minimal and API methods under their objects. Preserve navigation links and moved-section anchors. Retain README badges and centered H1 titles.
+Update both README languages (`README.md` and `docs/README_zh.md`) for public API or behavior changes, and `tests/README.md` for test-layout/command changes. Keep installation and quick-start examples minimal and API methods under their objects. Preserve navigation links. Retain README badges and centered H1 titles.
 
 Maintain internal architecture as enforceable rules in this `AGENTS.md`, not as separate architecture documents under `docs/`. Keep user-facing references focused on public interfaces and behavior.
 

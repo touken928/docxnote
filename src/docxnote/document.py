@@ -22,21 +22,19 @@ class DocxDocument:
 
     __slots__ = ("_engine",)
 
-    def __init__(self, zip_data: bytes) -> None:
-        self._engine = DocumentEngine(DocxPackage(zip_data))
-
-    @classmethod
-    def _from_package(cls, package: DocxPackage) -> DocxDocument:
-        document = cls.__new__(cls)
-        document._engine = DocumentEngine(package)
-        return document
+    def __init__(self, engine: DocumentEngine) -> None:
+        self._engine = engine
 
     @classmethod
     def parse(cls, docx_bytes: bytes, *, keep_comments: bool = False) -> DocxDocument:
         """Load DOCX bytes, stripping existing comments unless requested otherwise."""
-        document = cls(docx_bytes)
-        document._engine.load(keep_comments=keep_comments)
-        return document
+        package = DocxPackage.from_bytes(docx_bytes)
+        try:
+            engine = DocumentEngine(package, keep_comments=keep_comments)
+        except Exception:
+            package.close()
+            raise
+        return cls(engine)
 
     @classmethod
     def open(
@@ -52,13 +50,12 @@ class DocxDocument:
         when opening from a file path. Caller-supplied streams are not closed.
         """
         package = DocxPackage.from_source(source)
-        document = cls._from_package(package)
         try:
-            document._engine.load(keep_comments=keep_comments)
+            engine = DocumentEngine(package, keep_comments=keep_comments)
         except Exception:
             package.close()
             raise
-        return document
+        return cls(engine)
 
     @property
     def blocks(self) -> tuple[Paragraph | Table, ...]:

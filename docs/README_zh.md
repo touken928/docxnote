@@ -120,8 +120,6 @@ doc.resolve(path)  # Paragraph | Table | Cell | Comment
 指向不存在的对象时抛出 `LookupError`；读取不支持的批注范围会抛出
 [UnsupportedCommentRangeError](#单段范围限制)。
 
-<a id="文档级批注遍历"></a>
-
 #### comments
 
 ```python
@@ -237,8 +235,6 @@ paragraph.comments  # tuple[Comment, ...]
 
 返回当前段落的批注快照。字段、顺序和不支持的范围见 [Comment](#comment-object)。
 
-<a id="批注阅读comment"></a>
-
 <a id="comment-object"></a>
 
 ### Comment
@@ -345,10 +341,6 @@ comment = doc.resolve("t:0/r:1/c:2/p:0#3")
 ```
 
 编号从零开始，段落与表格分别计数。路径采用严格规范格式，不接受多余空白或空斜杠段。合并单元格覆盖坐标会解析为原点单元格，其 `path` 使用原点坐标。同一文档内 `Paragraph`、`Table`、`Cell` 为规范单例（`doc.resolve(p.path) is p`）。遍历规则见 [paragraphs](#paragraphs)。
-
-<a id="路径辅助函数"></a>
-
-通过对象的 `.path` 获取地址，使用 `doc.resolve(path)` 定位对象。路径构造与解析辅助函数属于内部实现。
 
 ### 高级用法
 

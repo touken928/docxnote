@@ -7,6 +7,11 @@ from docx import Document
 from docx.document import Document as WordDocument
 from lxml import etree
 
+NS = {
+    "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+    "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+}
+
 
 def save_docx(document: WordDocument) -> bytes:
     buffer = BytesIO()

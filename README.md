@@ -129,8 +129,6 @@ Locate an object by [path](#addressable-units-paths). Invalid path structure rai
 unsupported comment range raises
 [UnsupportedCommentRangeError](#single-paragraph-scope).
 
-<a id="reading-comments-on-the-whole-document"></a>
-
 #### comments
 
 ```python
@@ -245,8 +243,6 @@ paragraph.comments  # tuple[Comment, ...]
 Return a snapshot of this paragraph's current comments. See
 [Comment](#comment-object) for fields, ordering, and unsupported ranges.
 
-<a id="comment-reading"></a>
-
 <a id="comment-object"></a>
 
 ### Comment
@@ -360,11 +356,6 @@ Coordinates covered by a merged cell resolve to its origin cell, whose `path`
 uses the origin coordinates. Within a document, `Paragraph`, `Table`, and `Cell`
 views are canonical singletons (`doc.resolve(p.path) is p`). See
 [paragraphs](#paragraphs) for traversal behavior.
-
-<a id="path-helpers"></a>
-
-Use an object's `.path` and `doc.resolve(path)` to work with addresses.
-Path construction and parsing helpers are internal implementation details.
 
 ### Advanced
 

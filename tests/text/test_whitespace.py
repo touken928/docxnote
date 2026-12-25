@@ -3,8 +3,7 @@
 import pytest
 
 from docxnote import DocxDocument
-from docxnote.namespaces import NS
-from tests.support.docx import build_docx, xml_part
+from tests.support.docx import NS, build_docx, xml_part
 
 
 @pytest.mark.parametrize(

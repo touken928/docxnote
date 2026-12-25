@@ -5,9 +5,8 @@ from datetime import datetime, timezone, timedelta
 import pytest
 
 from docxnote import DocxDocument
-from docxnote.namespaces import NS
 from tests.support.comments import make_docx_with_comment_markers
-from tests.support.docx import build_docx, xml_part
+from tests.support.docx import NS, build_docx, xml_part
 
 
 @pytest.mark.parametrize(

@@ -66,12 +66,23 @@ class DocxPackage:
         "comments_part",
     )
 
-    def __init__(self, data: bytes) -> None:
-        self._archive = zipfile.ZipFile(io.BytesIO(data), "r")
-        self._source_path: str | None = None
-        self._source_stream: IO[bytes] | None = None
+    def __init__(
+        self,
+        archive: zipfile.ZipFile,
+        *,
+        source_path: str | None = None,
+        source_stream: IO[bytes] | None = None,
+    ) -> None:
+        self._archive = archive
+        self._source_path = source_path
+        self._source_stream = source_stream
         self._closed = False
         self.comments_part = "word/comments.xml"
+
+    @classmethod
+    def from_bytes(cls, data: bytes) -> DocxPackage:
+        """Open a DOCX archive from in-memory bytes."""
+        return cls(zipfile.ZipFile(io.BytesIO(data), "r"))
 
     @classmethod
     def from_source(cls, source: str | os.PathLike[str] | IO[bytes]) -> DocxPackage:
@@ -80,20 +91,11 @@ class DocxPackage:
             raise TypeError(
                 "open() expects a file path or binary stream; use DocxDocument.parse() for bytes"
             )
-        package = cls.__new__(cls)
-        package._closed = False
-        package.comments_part = "word/comments.xml"
         path = _as_str_path(source)
         if path is not None:
-            package._archive = zipfile.ZipFile(path, "r")
-            package._source_path = path
-            package._source_stream = None
-        else:
-            assert not isinstance(source, (str, os.PathLike))
-            package._archive = zipfile.ZipFile(source, "r")
-            package._source_path = None
-            package._source_stream = source
-        return package
+            return cls(zipfile.ZipFile(path, "r"), source_path=path)
+        assert not isinstance(source, (str, os.PathLike))
+        return cls(zipfile.ZipFile(source, "r"), source_stream=source)
 
     def close(self) -> None:
         """Close the archive (does not close caller-supplied stream objects)."""
