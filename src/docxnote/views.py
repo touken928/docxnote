@@ -8,7 +8,15 @@ from typing import TYPE_CHECKING
 
 from lxml import etree
 
-from ._xml.anchors import UnsupportedCommentRangeError as UnsupportedCommentRangeError
+from ._xml.anchors import UnsupportedCommentRangeError
+
+__all__ = [
+    "Cell",
+    "Comment",
+    "Paragraph",
+    "Table",
+    "UnsupportedCommentRangeError",
+]
 
 if TYPE_CHECKING:
     from ._engine.index import DocumentEngine
@@ -37,7 +45,7 @@ class Comment:
 class Paragraph:
     """Canonical host-paragraph view; embedded text boxes have separate coordinates."""
 
-    __slots__ = ("_element", "_engine", "_path", "_text", "_has_runs")
+    __slots__ = ("_element", "_engine", "_has_runs", "_path", "_text")
 
     def __init__(
         self, element: etree._Element, engine: DocumentEngine, path: str
@@ -91,14 +99,14 @@ class Cell:
     """Canonical merge-origin cell, or a synthetic empty cell for an omitted coordinate."""
 
     __slots__ = (
-        "_element",
-        "_engine",
-        "_row",
+        "_blocks",
         "_col",
         "_colspan",
-        "_rowspan",
+        "_element",
+        "_engine",
         "_path",
-        "_blocks",
+        "_row",
+        "_rowspan",
     )
 
     def __init__(
@@ -149,7 +157,7 @@ class Cell:
 class Table:
     """Canonical table whose merged coordinates refer to their origin Cell."""
 
-    __slots__ = ("_path", "_matrix")
+    __slots__ = ("_matrix", "_path")
 
     def __init__(self, path: str, matrix: tuple[tuple[Cell, ...], ...]) -> None:
         self._path = path

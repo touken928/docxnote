@@ -1,19 +1,19 @@
 """Comment creation, ranges, dates, unanchored records, and unsupported ranges."""
 
-from dataclasses import FrozenInstanceError
-from datetime import datetime, timedelta, timezone
-from io import BytesIO
 import zipfile
+from dataclasses import FrozenInstanceError
+from datetime import UTC, datetime, timedelta, timezone
+from io import BytesIO
 
-from lxml import etree
 import pytest
+from lxml import etree
 
 from docxnote import Comment, DocxDocument, Paragraph, UnsupportedCommentRangeError
 from tests.helpers.comments import make_docx_with_comment_markers
 from tests.helpers.docx import build_docx, read_parts, reopen, write_parts
 from tests.helpers.xml import NS, W, xml_part
 
-FIXED_DATE = datetime(2020, 6, 15, 12, 30, tzinfo=timezone.utc)
+FIXED_DATE = datetime(2020, 6, 15, 12, 30, tzinfo=UTC)
 
 RANGE_CASES = [
     pytest.param([(1, 3), (0, 2)], id="overlapping"),
@@ -53,7 +53,7 @@ class TestCommentCreation:
             comment.author,
         ) == ("p:0#0", 1, 3, text, author)
         with pytest.raises(FrozenInstanceError):
-            setattr(comment, "text", "changed")
+            setattr(comment, "text", "changed")  # noqa: B010
         assert isinstance(paragraph.comments, tuple)
         assert isinstance(document.comments(), tuple)
 
@@ -163,7 +163,7 @@ class TestCommentDates:
             ("", None),
             ("   ", None),
             ("not-a-date", None),
-            ("2024-01-01T00:00:00Z", datetime(2024, 1, 1, tzinfo=timezone.utc)),
+            ("2024-01-01T00:00:00Z", datetime(2024, 1, 1, tzinfo=UTC)),
         ],
     )
     def test_source_date_view_and_verbatim_preservation(self, raw, expected):
@@ -184,7 +184,7 @@ class TestCommentDates:
         "date",
         [
             None,
-            datetime(2020, 6, 15, 12, 30, tzinfo=timezone.utc),
+            datetime(2020, 6, 15, 12, 30, tzinfo=UTC),
             datetime(2020, 6, 15, 20, 30, tzinfo=timezone(timedelta(hours=8))),
         ],
     )
@@ -199,7 +199,7 @@ class TestCommentDates:
         else:
             assert created.date == date
         output = document.render()
-        expected = created.date.astimezone(timezone.utc).replace(microsecond=0)
+        expected = created.date.astimezone(UTC).replace(microsecond=0)
         assert xml_part(output, "word/comments.xml")[0].get(
             W + "date"
         ) == expected.strftime("%Y-%m-%dT%H:%M:%SZ")

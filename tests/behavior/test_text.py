@@ -2,13 +2,13 @@
 
 from io import BytesIO
 
+import pytest
 from docx import Document
 from lxml import etree
-import pytest
 
 from docxnote import Comment, DocxDocument, Paragraph
 from tests.helpers.docx import build_docx, reopen, save_docx
-from tests.helpers.xml import NS, W, XML_SPACE, add_hyperlink, add_textbox, xml_part
+from tests.helpers.xml import NS, XML_SPACE, W, add_hyperlink, add_textbox, xml_part
 
 
 class TestPlainTextAndWhitespace:

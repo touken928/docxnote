@@ -15,10 +15,10 @@ from .document import DocxDocument
 from .views import Cell, Comment, Paragraph, Table, UnsupportedCommentRangeError
 
 __all__ = [
+    "Cell",
+    "Comment",
     "DocxDocument",
     "Paragraph",
     "Table",
-    "Cell",
-    "Comment",
     "UnsupportedCommentRangeError",
 ]

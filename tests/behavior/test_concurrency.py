@@ -1,9 +1,9 @@
 """Thread-safety guarantees for concurrent comments, resolve, render, and save."""
 
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
-import threading
 
 import pytest
 

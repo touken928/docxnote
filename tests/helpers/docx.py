@@ -1,7 +1,7 @@
 """DOCX generation, ZIP inspection/patching, and roundtrip helpers for tests."""
 
-from io import BytesIO
 import zipfile
+from io import BytesIO
 
 from docx import Document
 from docx.document import Document as WordDocument

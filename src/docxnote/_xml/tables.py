@@ -49,8 +49,7 @@ class CellRegion:
     rowspan: int = 1
 
     def extend_to(self, bottom: int) -> None:
-        if bottom - self.row > self.rowspan:
-            self.rowspan = bottom - self.row
+        self.rowspan = max(self.rowspan, bottom - self.row)
 
 
 def _parse_int(value: str | None, default: int, *, minimum: int = 0) -> int:

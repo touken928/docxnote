@@ -1,11 +1,11 @@
 """Package serialization, XML preservation, custom part paths, and streaming file I/O."""
 
+import zipfile
 from io import BytesIO
 from pathlib import Path
-import zipfile
 
-from lxml import etree
 import pytest
+from lxml import etree
 
 from docxnote import DocxDocument, Paragraph
 from tests.helpers.comments import (

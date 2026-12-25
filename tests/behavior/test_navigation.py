@@ -1,7 +1,7 @@
 """Document traversal, canonical view identity, path resolution, and content controls."""
 
-from docx import Document
 import pytest
+from docx import Document
 
 from docxnote import Cell, Comment, DocxDocument, Paragraph, Table
 from tests.helpers.docx import reopen, save_docx

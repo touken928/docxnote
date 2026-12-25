@@ -1,7 +1,7 @@
 """OOXML namespace constants and inline/block XML mutation helpers for tests."""
 
-from io import BytesIO
 import zipfile
+from io import BytesIO
 
 from docx.text.paragraph import Paragraph as PythonDocxParagraph
 from docx.text.run import Run as PythonDocxRun

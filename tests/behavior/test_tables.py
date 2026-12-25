@@ -1,8 +1,8 @@
 """Table grids, merged cells, omitted grid lanes, cell content, and nested tables."""
 
+import pytest
 from docx import Document
 from lxml import etree
-import pytest
 
 from docxnote import Cell, DocxDocument, Paragraph, Table
 from tests.helpers.docx import read_parts, reopen, save_docx, write_parts

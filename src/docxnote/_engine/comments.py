@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from lxml import etree
 
@@ -40,12 +40,12 @@ class CommentStore:
     """
 
     __slots__ = (
-        "_records",
         "_by_id",
-        "_root",
         "_flushed_count",
-        "_rendered_cache",
         "_next_id",
+        "_records",
+        "_rendered_cache",
+        "_root",
     )
 
     def __init__(self) -> None:
@@ -160,8 +160,8 @@ def _parse_date(value: str | None) -> datetime | None:
 
 def _format_date(value: datetime) -> str:
     if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _new_comment_element(record: CommentRecord) -> etree._Element:

@@ -1,20 +1,20 @@
 repos:
-  # 使用 uv 官方 pre-commit 钩子保持锁文件同步（如后续添加 uv.lock）
+  # 使用 uv 官方 pre-commit 钩子保持 uv.lock 同步
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.10.9
+    rev: 0.14.0
     hooks:
       - id: uv-lock
 
   # 代码风格与静态检查：ruff
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.6.8
+    rev: v0.17.8
     hooks:
-      - id: ruff
+      - id: ruff-check
       - id: ruff-format
 
   # 静态类型检查：ty
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: v0.0.64
+    rev: v1.5.0
     hooks:
       - id: ty
 

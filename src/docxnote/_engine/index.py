@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import datetime
-import os
 from threading import Lock
 from typing import IO
 
@@ -46,23 +46,23 @@ class DocumentEngine:
     """
 
     __slots__ = (
-        "_lock",
-        "_io_lock",
-        "_package",
-        "_comments",
-        "_root",
+        "_all_paragraphs",
+        "_anchored_paragraphs",
         "_body",
-        "_keep_comments",
-        "_may_have_source_markers",
-        "_container_elements",
+        "_body_blocks",
+        "_comments",
         "_container_blocks",
+        "_container_elements",
+        "_io_lock",
+        "_keep_comments",
+        "_lock",
+        "_may_have_source_markers",
+        "_package",
         "_paragraphs_by_el",
+        "_pending_anchors",
+        "_root",
         "_tables_by_el",
         "_views_by_path",
-        "_body_blocks",
-        "_all_paragraphs",
-        "_pending_anchors",
-        "_anchored_paragraphs",
     )
 
     def __init__(self, package: DocxPackage, *, keep_comments: bool) -> None:
@@ -140,8 +140,7 @@ class DocumentEngine:
         with self._lock:
             para_text, has_runs = self._ensure_paragraph_text(paragraph)
             safe_start, safe_end, _ = slice(start, end).indices(len(para_text))
-            if safe_end < safe_start:
-                safe_end = safe_start
+            safe_end = max(safe_end, safe_start)
             if not has_runs:
                 raise ValueError(
                     f"Cannot add comment to paragraph '{paragraph._path}': "
@@ -182,7 +181,7 @@ class DocumentEngine:
             if comment_id is None:
                 return current
             if not isinstance(current, Paragraph):
-                raise ValueError(
+                raise ValueError(  # noqa: TRY004
                     f"comment path must target a paragraph, got {type(current).__name__}"
                 )
             return self._resolve_paragraph_comment(current, comment_id)
@@ -387,7 +386,7 @@ class DocumentEngine:
                 )
                 position += 1
             else:
-                raise ValueError(
+                raise ValueError(  # noqa: TRY004
                     "paragraph has no navigable children; use '#<id>' for comments"
                 )
         return current

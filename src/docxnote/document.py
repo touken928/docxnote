@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 import os
+from datetime import datetime
 from types import TracebackType
-from typing import IO
+from typing import IO, Self
 
 from ._engine.index import DocumentEngine
 from ._package.archive import DocxPackage
@@ -109,7 +109,7 @@ class DocxDocument:
         """Close the underlying archive handle (safe to call multiple times)."""
         self._engine.close()
 
-    def __enter__(self) -> DocxDocument:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(

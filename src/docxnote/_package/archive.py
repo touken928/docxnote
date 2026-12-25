@@ -7,8 +7,8 @@ import os
 import posixpath
 import shutil
 import tempfile
-from typing import IO
 import zipfile
+from typing import IO
 
 from lxml import etree
 
@@ -60,9 +60,9 @@ class DocxPackage:
 
     __slots__ = (
         "_archive",
+        "_closed",
         "_source_path",
         "_source_stream",
-        "_closed",
         "comments_part",
     )
 
