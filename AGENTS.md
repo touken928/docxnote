@@ -4,7 +4,7 @@
 
 - `src/docxnote/`: document/package handling, paragraphs, tables, comments, and paths.
 - `tests/`: pytest suites grouped by behavior into `comments/`, `document/`, `package/`, `tables/`, and `text/`. Shared generators live in `tests/support/`; DOCX inputs are generated with `python-docx`, not stored as assets.
-- `docs/`: authoritative English/Chinese API references. README files provide installation and minimal examples.
+- `docs/`: Chinese README (`docs/README_zh.md`). Root `README.md` and `docs/README_zh.md` provide installation, minimal examples, and the authoritative English/Chinese API references.
 
 ## Build, Test, and Development Commands
 
@@ -79,7 +79,7 @@ Verify compatibility through public views and rendered/reparsed packages rather 
 
 ## Documentation Maintenance
 
-Update both README languages and `docs/API.md` / `docs/API_zh.md` for public API or behavior changes, and `tests/README.md` for test-layout/command changes. Keep README examples minimal and API methods under their objects. Preserve navigation links and moved-section anchors. Retain README badges and centered H1 titles.
+Update both README languages (`README.md` and `docs/README_zh.md`) for public API or behavior changes, and `tests/README.md` for test-layout/command changes. Keep installation and quick-start examples minimal and API methods under their objects. Preserve navigation links and moved-section anchors. Retain README badges and centered H1 titles.
 
 Maintain internal architecture as enforceable rules in this `AGENTS.md`, not as separate architecture documents under `docs/`. Keep user-facing references focused on public interfaces and behavior.
 

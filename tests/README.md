@@ -1,6 +1,6 @@
 # Development and tests
 
-[Project overview](../README.md) · [Python API](../docs/API.md) · [Maintenance rules](../AGENTS.md)
+[Project overview](../README.md) · [API reference](../README.md#api-reference) · [Maintenance rules](../AGENTS.md)
 
 Run commands from the repository root. Dependencies are managed with `uv`.
 All test documents are generated with `python-docx`; no checked-in DOCX fixtures
