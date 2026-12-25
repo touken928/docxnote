@@ -99,8 +99,7 @@ class TestTableGridAndMerges:
                     (
                         region
                         for region in regions
-                        if region[0] <= row < region[2]
-                        and region[1] <= col < region[3]
+                        if region[0] <= row < region[2] and region[1] <= col < region[3]
                     ),
                     (row, col, row + 1, col + 1),
                 )

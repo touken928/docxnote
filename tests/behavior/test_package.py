@@ -74,9 +74,7 @@ class TestRoundtripAndPreservation:
         expected_ids = [str(index) for index in range(count)]
         for tag in ("commentRangeStart", "commentRangeEnd", "commentReference"):
             assert (
-                sorted(
-                    el.get(W + "id") or "" for el in root.findall(f".//w:{tag}", NS)
-                )
+                sorted(el.get(W + "id") or "" for el in root.findall(f".//w:{tag}", NS))
                 == expected_ids
             )
         if count:
@@ -239,7 +237,9 @@ class TestCustomCommentPartPaths:
     @pytest.mark.parametrize("append", [False, True])
     def test_strip_relocated_comments_removes_old_part_relationships(self, append):
         part = "word/notes/comments1.xml"
-        data, rels_part, _, _ = make_relocated_comments_docx("notes/comments1.xml", part)
+        data, rels_part, _, _ = make_relocated_comments_docx(
+            "notes/comments1.xml", part
+        )
         doc = DocxDocument.parse(data)
         if append:
             doc.paragraphs[0].comment("replacement")

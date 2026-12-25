@@ -189,9 +189,7 @@ class TestTextboxAndSharedCoordinates:
             added = first.comment(f"range {index}", start, end)
             expected_ranges[added.path] = (start, end)
             assert first.text == expected_text
-            assert {
-                c.path: (c.start, c.end) for c in first.comments
-            } == expected_ranges
+            assert {c.path: (c.start, c.end) for c in first.comments} == expected_ranges
 
         rendered = document.render()
         reopened = DocxDocument.parse(rendered, keep_comments=True)
