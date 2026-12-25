@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import os
 from threading import Lock
+from typing import IO
 
 from lxml import etree
 
@@ -78,7 +80,9 @@ class DocumentEngine:
     def load(self, *, keep_comments: bool) -> None:
         """Load XML and comment state before the DocxDocument is returned."""
         with self._lock:
-            root = etree.fromstring(self._package.read(DOCUMENT_PART), parser=XML_PARSER)
+            root = etree.fromstring(
+                self._package.read(DOCUMENT_PART), parser=XML_PARSER
+            )
             self._root = root
             self._body = root.find(W_BODY)
             self._keep_comments = keep_comments
@@ -113,9 +117,7 @@ class DocumentEngine:
             text, _ = self._ensure_paragraph_text(paragraph)
             return text
 
-    def add_comment(
-        self, text: str, author: str, date: datetime | None
-    ) -> int:
+    def add_comment(self, text: str, author: str, date: datetime | None) -> int:
         with self._lock:
             return self._comments.create(text, author, date).comment_id
 
@@ -180,17 +182,35 @@ class DocumentEngine:
 
     def render(self) -> bytes:
         with self._lock:
-            if self._root is None:
-                raise RuntimeError("Document XML is not loaded")
-            self._flush_all_anchors()
-            document_xml = etree.tostring(
-                self._root, xml_declaration=True, encoding="UTF-8", standalone=True
-            )
+            document_xml, comments_xml = self._serialize_parts()
             return self._package.render(
                 document_xml,
-                self._comments.render(),
+                comments_xml,
                 keep_comments=self._keep_comments,
             )
+
+    def save(self, target: str | os.PathLike[str] | IO[bytes]) -> None:
+        with self._lock:
+            document_xml, comments_xml = self._serialize_parts()
+            self._package.save(
+                target,
+                document_xml,
+                comments_xml,
+                keep_comments=self._keep_comments,
+            )
+
+    def close(self) -> None:
+        with self._lock:
+            self._package.close()
+
+    def _serialize_parts(self) -> tuple[bytes, bytes | None]:
+        if self._root is None:
+            raise RuntimeError("Document XML is not loaded")
+        self._flush_all_anchors()
+        document_xml = etree.tostring(
+            self._root, xml_declaration=True, encoding="UTF-8", standalone=True
+        )
+        return document_xml, self._comments.render()
 
     # --- Internal helpers (caller holds self._lock) ---
 
@@ -327,9 +347,7 @@ class DocumentEngine:
     def _navigate(self, segments: list[tuple[str, int]]) -> Paragraph | Table | Cell:
         first_kind, first_index = segments[0]
         if first_kind not in ("p", "t"):
-            raise ValueError(
-                f"first segment must be 'p' or 't', got {first_kind!r}"
-            )
+            raise ValueError(f"first segment must be 'p' or 't', got {first_kind!r}")
         current: Paragraph | Table | Cell = self._select_block(
             self._body, first_kind, first_index
         )
@@ -339,16 +357,12 @@ class DocumentEngine:
             kind, index = segments[position]
             if isinstance(current, Table):
                 if kind != "r":
-                    raise ValueError(
-                        f"after table expected 'r:', got {kind!r} in path"
-                    )
+                    raise ValueError(f"after table expected 'r:', got {kind!r} in path")
                 if position + 1 >= num_segments:
                     raise ValueError("path has 'r:' without following 'c:'")
                 column_kind, column = segments[position + 1]
                 if column_kind != "c":
-                    raise ValueError(
-                        f"after 'r:' expected 'c:', got {column_kind!r}"
-                    )
+                    raise ValueError(f"after 'r:' expected 'c:', got {column_kind!r}")
                 rows, cols = current.shape
                 if index >= rows or column >= cols:
                     raise LookupError(
@@ -358,9 +372,7 @@ class DocumentEngine:
                 position += 2
             elif isinstance(current, Cell):
                 if kind not in ("p", "t"):
-                    raise ValueError(
-                        f"after cell expected 'p:' or 't:', got {kind!r}"
-                    )
+                    raise ValueError(f"after cell expected 'p:' or 't:', got {kind!r}")
                 current = self._select_block(
                     current._element, kind, index, current._path
                 )

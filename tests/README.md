@@ -39,7 +39,7 @@ uv run pytest tests/package/test_roundtrip.py
 uv run pytest --cov=docxnote --cov-report=term-missing
 ```
 
-The current suite contains 168 behavior tests. Each test asserts a public
+The current suite contains 176 behavior tests. Each test asserts a public
 result, a rendered package invariant, or a thread-safety guarantee.
 
 ## Test layout
@@ -48,7 +48,7 @@ result, a rendered package invariant, or a thread-safety guarantee.
 | --- | --- | --- |
 | [comments/](comments/) | Creation, ranges, dates, unsupported anchors, unanchored records | [Range matrix](comments/test_ranges.py), [source dates](comments/test_dates.py), [unsupported ranges](comments/test_unsupported_ranges.py) |
 | [document/](document/) | Navigation, paths, content controls, thread safety | [Navigation](document/test_navigation.py), [concurrent access](document/test_thread_safety.py) |
-| [package/](package/) | Parts, relationships, content types, source XML preservation | [Part paths](package/test_part_paths.py), [roundtrip](package/test_roundtrip.py) |
+| [package/](package/) | Parts, relationships, content types, streaming file I/O, source XML preservation | [Part paths](package/test_part_paths.py), [streaming I/O](package/test_streaming_io.py), [roundtrip](package/test_roundtrip.py) |
 | [tables/](tables/) | Cell content, nested tables, merges, omitted grid lanes | [Grid lanes](tables/test_grid_lanes.py), [nested tables](tables/test_nested.py) |
 | [text/](text/) | Text views, inline containers, text boxes, whitespace, coordinates | [Text scope](text/test_text.py), [inline content](text/test_inline_content.py) |
 

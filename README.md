@@ -29,27 +29,24 @@ uv add docxnote
 Read an existing DOCX, annotate the first nonempty paragraph, and save a copy:
 
 ```python
-from pathlib import Path
 from docxnote import DocxDocument
 
-doc = DocxDocument.parse(Path("input.docx").read_bytes(), keep_comments=True)
-
-for paragraph in doc.paragraphs:
-    if paragraph.text:
-        paragraph.comment("Please review this wording", author="reviewer")
-        break
-
-Path("reviewed.docx").write_bytes(doc.render())
+with DocxDocument.open("input.docx", keep_comments=True) as doc:
+    for paragraph in doc.paragraphs:
+        if paragraph.text:
+            paragraph.comment("Please review this wording", author="reviewer")
+            break
+    doc.save("reviewed.docx")
 ```
 
 - `keep_comments=True` preserves existing comments and their metadata; the default is `False`, which strips existing comments.
-- File reading and writing belong to your application; `docxnote` works on DOCX `bytes`.
+- Use `DocxDocument.open(path_or_stream)` / `doc.save(path_or_stream)` for file paths and binary streams (streaming large untouched media without buffering the entire archive in memory), or `DocxDocument.parse(bytes)` / `doc.render()` for in-memory `bytes`.
 - Paragraph traversal includes tables, nested tables, and block content controls, with merged cells visited once.
 - Comment offsets use `[start, end)` in `paragraph.text`. Text boxes are preserved but excluded from this text view; comment range reading supports single-paragraph ranges. See [text scope](#text) and [range limits](#single-paragraph-scope).
 
 ## API reference
 
-- [DocxDocument](#docxdocument): parse, traverse, resolve, read comments, render
+- [DocxDocument](#docxdocument): parse, open, traverse, resolve, read comments, render, save
 - [Paragraph](#paragraph): text and comment creation
 - [Comment](#comment-object): fields, reading order, and range limits
 - [Table](#table) / [Cell](#cell): grid coordinates and cell contents
@@ -77,6 +74,21 @@ relationship and its own relationships are preserved, and new comment IDs follow
 the existing maximum. With `False`, the old part and its own relationship part
 are removed; if new comments are added, they use the resolved part path without
 reusing the old comment content or its relationships.
+
+#### open
+
+```python
+DocxDocument.open(source, keep_comments=False)  # -> DocxDocument
+```
+
+Open a DOCX from a filesystem path (`str | os.PathLike[str]`) or a seekable
+binary stream (`IO[bytes]`). `keep_comments` is keyword-only and follows the
+same rules as `parse`.
+
+Untouched parts (such as `word/media/*`) stay on disk or in the source stream
+until `save()` or `render()` is called. Use `with DocxDocument.open(...) as doc:`
+or call `doc.close()` when opening from a file path; caller-supplied streams are
+not closed by `doc.close()`.
 
 #### blocks
 
@@ -144,10 +156,31 @@ Unanchored comments do not appear in `doc.comments()`.
 #### render
 
 ```python
-doc.render()
+doc.render()  # -> bytes
 ```
 
-Returns new DOCX as `bytes`. Comments are written during this step.
+Returns the updated DOCX as `bytes`. Pending comment anchors are flushed during this step.
+
+#### save
+
+```python
+doc.save(target)  # target: str | os.PathLike[str] | IO[bytes]
+```
+
+Flush pending anchors and stream the updated DOCX directly to a file path or a
+writable binary stream, copying large untouched entries in chunks instead of
+buffering them in memory. Saving back to the same path opened with `open()`
+writes atomically through a sibling temporary file and reopens the archive handle.
+
+#### close
+
+```python
+doc.close()
+```
+
+Close the underlying archive handle (idempotent). Also called automatically when
+exiting a `with DocxDocument.open(...) as doc:` block. Caller-supplied streams
+remain open.
 
 #### Thread safety
 

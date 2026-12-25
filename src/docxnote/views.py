@@ -76,9 +76,7 @@ class Paragraph:
         the current timezone-aware local time. Paragraphs without runs raise
         ValueError before allocating a comment record.
         """
-        return self._engine.add_paragraph_comment(
-            self, text, start, end, author, date
-        )
+        return self._engine.add_paragraph_comment(self, text, start, end, author, date)
 
     @property
     def comments(self) -> tuple[Comment, ...]:

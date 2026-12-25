@@ -29,27 +29,24 @@ uv add docxnote
 读取已有 DOCX，为第一个非空段落添加批注，并另存为新文件：
 
 ```python
-from pathlib import Path
 from docxnote import DocxDocument
 
-doc = DocxDocument.parse(Path("input.docx").read_bytes(), keep_comments=True)
-
-for paragraph in doc.paragraphs:
-    if paragraph.text:
-        paragraph.comment("请检查这段表述", author="reviewer")
-        break
-
-Path("reviewed.docx").write_bytes(doc.render())
+with DocxDocument.open("input.docx", keep_comments=True) as doc:
+    for paragraph in doc.paragraphs:
+        if paragraph.text:
+            paragraph.comment("请检查这段表述", author="reviewer")
+            break
+    doc.save("reviewed.docx")
 ```
 
 - `keep_comments=True` 保留旧批注及其元数据；默认值为 `False`，会剥离旧批注。
-- 文件读取与保存由调用方负责，`docxnote` 直接处理 DOCX `bytes`。
+- 文件路径或二进制流可直接用 `DocxDocument.open(...)` / `doc.save(...)`（大体积未修改媒体按块流式拷贝，无需整包驻留内存）；内存字节模式可使用 `DocxDocument.parse(bytes)` / `doc.render()`。
 - 段落遍历包含表格、嵌套表格和块级内容控件，合并单元格只访问一次。
 - 批注偏移基于 `paragraph.text` 的 `[start, end)` 区间。文本框会保留，但不计入该文本视图；批注范围读取仅支持单一段落。详见[文本范围](#text)与[范围限制](#单段范围限制)。
 
 ## API 参考
 
-- [DocxDocument](#docxdocument)：解析、遍历、寻址、读取批注、渲染
+- [DocxDocument](#docxdocument)：解析、打开、遍历、寻址、读取批注、渲染与保存
 - [Paragraph](#paragraph)：文本与添加批注
 - [Comment](#comment-object)：字段、读取顺序与范围限制
 - [Table](#table) / [Cell](#cell)：表格坐标和单元格内容
@@ -75,6 +72,16 @@ DocxDocument.parse(docx_bytes, keep_comments=False)  # -> DocxDocument
 批注部件自身的关系，新批注 ID 从已有最大 ID 之后分配。`False` 会移除旧批注
 部件及其关系部件；若追加新批注，则使用解析得到的部件路径，但不复用旧批注
 内容及其自身的关系。
+
+#### open
+
+```python
+DocxDocument.open(source, keep_comments=False)  # -> DocxDocument
+```
+
+从文件路径（`str | os.PathLike[str]`）或可随机访问的二进制流（`IO[bytes]`）打开 DOCX 文档；`keep_comments` 仅接受关键字参数，语义与 `parse` 一致。
+
+未修改的包部件（例如 `word/media/*`）在调用 `save()` 或 `render()` 之前保留在磁盘或源流中，不会一次性读入内存。按路径打开时建议使用 `with DocxDocument.open(...) as doc:` 或显式调用 `doc.close()`；调用方传入的流对象不会被 `doc.close()` 关闭。
 
 #### blocks
 
@@ -144,12 +151,26 @@ doc.add_comment(text, author="docxnote", date=None)  # int
 #### render
 
 ```python
-doc.render()
+doc.render()  # -> bytes
 ```
 
-生成新的 DOCX 并返回 `bytes`。
+落盘待写入的批注锚点，生成新的 DOCX 并返回 `bytes`。
 
-所有批注在此阶段写入文档。
+#### save
+
+```python
+doc.save(target)  # target: str | os.PathLike[str] | IO[bytes]
+```
+
+落盘待写入的批注锚点，并将更新后的 DOCX 直接流式写入文件路径或可写二进制流；大体积未修改条目按块拷贝，避免整包占满内存。若保存目标与 `open()` 打开的是同一文件路径，会通过同目录临时文件原子替换并重新打开归档句柄。
+
+#### close
+
+```python
+doc.close()
+```
+
+关闭底层归档句柄（可重复调用）；配合 `with DocxDocument.open(...) as doc:` 时会在退出上下文时自动关闭。不会关闭调用方自行传入的流对象。
 
 #### 多线程
 
