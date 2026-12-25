@@ -31,7 +31,7 @@ def test_text_matches_python_docx_before_and_after_render(runs):
     expected = [p.text for p in Document(BytesIO(data)).paragraphs]
     assert expected == ["".join(runs)]
     document = DocxDocument.parse(data)
-    assert [p.text for p in document.iter_paragraphs()] == expected
+    assert [p.text for p in document.paragraphs] == expected
     assert [
-        p.text for p in DocxDocument.parse(document.render()).iter_paragraphs()
+        p.text for p in DocxDocument.parse(document.render()).paragraphs
     ] == expected

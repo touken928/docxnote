@@ -1,3 +1,3 @@
 """Compatibility import for the shared XML namespace mapping."""
 
-from ._xml.namespaces import NS as NS
+from ._xml.tags import NS as NS

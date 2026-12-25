@@ -1,4 +1,4 @@
-"""Shared locks protect writes, rendered snapshots, and paused iterators."""
+"""Thread-safe locking protects concurrent writes, reads, and rendered snapshots."""
 
 from concurrent.futures import ThreadPoolExecutor
 import threading
@@ -15,7 +15,7 @@ def document():
 
 
 def test_concurrent_comments_keep_unique_ids_and_exact_ranges(document):
-    paragraph = next(document.iter_paragraphs())
+    paragraph = document.paragraphs[0]
 
     def add(index):
         start = index % 9
@@ -32,7 +32,7 @@ def test_concurrent_comments_keep_unique_ids_and_exact_ranges(document):
 
 
 def test_concurrent_render_never_observes_partially_written_anchors(document):
-    paragraph = next(document.iter_paragraphs())
+    paragraph = document.paragraphs[0]
     start = threading.Barrier(2)
 
     def add_many():
@@ -59,20 +59,17 @@ def test_concurrent_render_never_observes_partially_written_anchors(document):
     assert len(document.comments()) == 30
 
 
-def test_iter_paragraphs_releases_lock_while_paused(document):
-    iterator = document.iter_paragraphs()
-    next(iterator)
-    finished = threading.Event()
+def test_concurrent_resolve_and_comment_share_canonical_views(document):
+    barrier = threading.Barrier(4)
 
-    def add_comment():
-        next(document.iter_paragraphs()).comment("concurrent", 0, 1)
-        finished.set()
+    def worker(worker_id):
+        barrier.wait(timeout=5)
+        para = document.resolve("p:0")
+        assert para is document.paragraphs[0]
+        para.comment(f"w{worker_id}", worker_id, worker_id + 1)
+        return len(document.comments())
 
-    worker = threading.Thread(target=add_comment, daemon=True)
-    worker.start()
-    try:
-        assert finished.wait(timeout=5)
-    finally:
-        iterator.close()
-        worker.join(timeout=5)
-    assert not worker.is_alive()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(worker, range(4)))
+    assert max(results) == 4
+    assert len(document.comments()) == 4

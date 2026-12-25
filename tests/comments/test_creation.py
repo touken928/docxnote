@@ -19,7 +19,7 @@ from tests.support.docx import build_docx
 )
 def test_comment_body_and_author_roundtrip(text, author):
     document = DocxDocument.parse(build_docx(["ABCDE"]))
-    paragraph = next(document.iter_paragraphs())
+    paragraph = document.paragraphs[0]
     options = {} if author == "docxnote" else {"author": author}
     comment = paragraph.comment(text, 1, 3, **options)
     assert isinstance(comment, Comment)
@@ -61,7 +61,7 @@ def test_comment_body_and_author_roundtrip(text, author):
 )
 def test_slice_normalization_survives_render(start, end, expected):
     document = DocxDocument.parse(build_docx(["ABCDE"]))
-    paragraph = next(document.iter_paragraphs())
+    paragraph = document.paragraphs[0]
     comment = paragraph.comment("range", start, end)
     assert (comment.start, comment.end) == expected
     reopened = DocxDocument.parse(document.render(), keep_comments=True)

@@ -17,7 +17,7 @@ from tests.support.docx import build_docx, xml_part
 )
 def test_split_whitespace_is_preserved_in_xml_and_text(text, start, end, fragments):
     document = DocxDocument.parse(build_docx([text]))
-    next(document.iter_paragraphs()).comment("mark", start, end)
+    document.paragraphs[0].comment("mark", start, end)
     output = document.render()
     nodes = xml_part(output).findall(".//w:t", NS)
     assert [node.text for node in nodes] == fragments

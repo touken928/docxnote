@@ -31,7 +31,7 @@ def test_hyperlink_partial_range(prefix, text, start, end, expected):
     etree.SubElement(run, W + "t").text = text
     paragraph._p.append(hyperlink)
     document = DocxDocument.parse(save_docx(source))
-    paragraph_view = next(document.iter_paragraphs())
+    paragraph_view = document.paragraphs[0]
     assert paragraph_view.text == prefix + text
     created = paragraph_view.comment("link", start, end)
     assert (created.start, created.end) == expected
@@ -48,7 +48,7 @@ def test_partial_comment_preserves_symbol_attributes():
     symbol = etree.Element(W + "sym", {W + "font": "Wingdings", W + "char": "F04A"})
     run._r.append(symbol)
     document = DocxDocument.parse(save_docx(source))
-    next(document.iter_paragraphs()).comment("inner", 1, 3)
+    document.paragraphs[0].comment("inner", 1, 3)
     output = document.render()
     symbols = xml_part(output).findall(".//w:sym", NS)
     assert len(symbols) == 1
@@ -82,7 +82,7 @@ def test_comment_adjacent_to_hyperlink_keeps_markers_outside_wrapper(
     paragraph.add_run(" after")
 
     document = DocxDocument.parse(save_docx(source))
-    paragraph_view = next(document.iter_paragraphs())
+    paragraph_view = document.paragraphs[0]
     assert paragraph_view.text[start:end] == expected_slice
     paragraph_view.comment("boundary", start, end)
 

@@ -1,8 +1,8 @@
-"""Path syntax is separate from document-dependent structural validation."""
+"""Strict canonical path syntax is separate from document structural validation."""
 
 import pytest
 
-from docxnote._paths import build_segment, comment_path, join_path, parse_path
+from docxnote._engine.paths import build_segment, comment_path, join_path, parse_path
 
 
 @pytest.mark.parametrize("kind,index", [("p", 0), ("t", 3), ("r", 12), ("c", 7)])
@@ -53,7 +53,28 @@ def test_parse_path(path, segments, identifier):
 
 
 @pytest.mark.parametrize(
-    "path", ["", "p:0#", "x:0", "p0", "p:abc", "p:-1", "p:0#bad", "p:0#-1", "/"]
+    "path",
+    [
+        "",
+        "/",
+        "#0",
+        "p:0#",
+        "x:0",
+        "p0",
+        "p:abc",
+        "p:-1",
+        "p:+1",
+        "p:0#bad",
+        "p:0#-1",
+        "p:0#+1",
+        " p:0",
+        "p:0 ",
+        "p: 0",
+        "p:0/",
+        "/p:0",
+        "t:0//r:0/c:0",
+        "p:0 / #2",
+    ],
 )
 def test_invalid_path(path):
     with pytest.raises(ValueError):

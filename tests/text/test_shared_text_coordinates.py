@@ -36,7 +36,7 @@ def test_repeated_splits_share_coordinates_across_wrappers_and_preserve_run_cont
     document = DocxDocument.parse(save_docx(source))
     first = document.resolve("p:0")
     second = document.resolve("p:0")
-    assert isinstance(first, Paragraph) and isinstance(second, Paragraph)
+    assert isinstance(first, Paragraph) and first is second
     expected_text = "AB \t中🙂\nCDZ"
     assert first.text == second.text == expected_text
 
@@ -54,7 +54,7 @@ def test_repeated_splits_share_coordinates_across_wrappers_and_preserve_run_cont
 
     rendered = document.render()
     reopened = DocxDocument.parse(rendered, keep_comments=True)
-    assert next(reopened.iter_paragraphs()).text == expected_text
+    assert reopened.paragraphs[0].text == expected_text
     assert {
         comment.path: (comment.start, comment.end) for comment in reopened.comments()
     } == expected_ranges

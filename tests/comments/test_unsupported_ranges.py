@@ -30,7 +30,7 @@ def test_unsupported_ranges_preserve_xml_reject_views_and_can_be_stripped(
     assert etree.tostring(xml_part(document.render()), method="c14n") == etree.tostring(
         xml_part(data), method="c14n"
     )
-    paragraphs = tuple(document.iter_paragraphs())
+    paragraphs = document.paragraphs
     assert len(paragraphs) == 2
     for index in affected:
         with pytest.raises(UnsupportedCommentRangeError):
@@ -41,7 +41,7 @@ def test_unsupported_ranges_preserve_xml_reject_views_and_can_be_stripped(
         document.comments()
     stripped = DocxDocument.parse(data)
     assert stripped.comments() == ()
-    assert all(p.comments == () for p in stripped.iter_paragraphs())
+    assert all(p.comments == () for p in stripped.paragraphs)
 
 
 def test_closed_source_range_has_zero_width_at_its_markers():

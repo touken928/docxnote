@@ -1,10 +1,12 @@
-"""DOCX ZIP parts and the relationships required by the comments part."""
+"""DOCX ZIP parts and relationships, preserving compression for untouched entries."""
 
 import io
 import posixpath
 import zipfile
 
 from lxml import etree
+
+from .._xml.tags import XML_PARSER
 
 COMMENTS_REL_TYPE = (
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments"
@@ -18,9 +20,25 @@ DOCUMENT_PART = "word/document.xml"
 DOCUMENT_RELS_PART = "word/_rels/document.xml.rels"
 CONTENT_TYPES_PART = "[Content_Types].xml"
 
+# Media and archive formats that are already compressed; avoid wasting CPU re-deflating.
+_PRECOMPRESSED_SUFFIXES = (
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".webp",
+    ".mp4",
+    ".m4a",
+    ".mp3",
+    ".zip",
+    ".woff2",
+)
+
 
 class DocxPackage:
     """Keep source parts intact and replace only parts owned by the comment engine."""
+
+    __slots__ = ("_archive", "comments_part")
 
     def __init__(self, data: bytes) -> None:
         self._archive = zipfile.ZipFile(io.BytesIO(data))
@@ -32,7 +50,7 @@ class DocxPackage:
     def find_comments_part(self) -> str:
         """Resolve the comments relationship relative to the document part."""
         try:
-            root = etree.fromstring(self.read(DOCUMENT_RELS_PART))
+            root = etree.fromstring(self.read(DOCUMENT_RELS_PART), parser=XML_PARSER)
         except KeyError:
             return "word/comments.xml"
         for relationship in root:
@@ -54,7 +72,7 @@ class DocxPackage:
         keep_comments: bool,
     ) -> bytes:
         include_comments = comments_xml is not None
-        replacements = {
+        replacements: dict[str, bytes | None] = {
             DOCUMENT_PART: document_xml,
             self.comments_part: comments_xml,
             CONTENT_TYPES_PART: self._content_types(include_comments),
@@ -67,9 +85,19 @@ class DocxPackage:
 
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
-            for name in self._archive.namelist():
-                if name not in replacements:
-                    target.writestr(name, self.read(name))
+            for info in self._archive.infolist():
+                name = info.filename
+                if name in replacements:
+                    continue
+                copy_info = zipfile.ZipInfo(name, date_time=info.date_time)
+                copy_info.external_attr = info.external_attr
+                if info.compress_type == zipfile.ZIP_STORED or name.lower().endswith(
+                    _PRECOMPRESSED_SUFFIXES
+                ):
+                    copy_info.compress_type = zipfile.ZIP_STORED
+                else:
+                    copy_info.compress_type = info.compress_type
+                target.writestr(copy_info, self.read(name))
             for name, content in replacements.items():
                 if content is not None:
                     target.writestr(name, content)
@@ -84,7 +112,7 @@ class DocxPackage:
 
     def _document_relationships(self, include_comments: bool) -> bytes | None:
         try:
-            root = etree.fromstring(self.read(DOCUMENT_RELS_PART))
+            root = etree.fromstring(self.read(DOCUMENT_RELS_PART), parser=XML_PARSER)
         except KeyError:
             if not include_comments:
                 return None
@@ -121,17 +149,18 @@ class DocxPackage:
         return f"rId{max(ids, default=0) + 1}"
 
     def _content_types(self, include_comments: bool) -> bytes:
-        root = etree.fromstring(self.read(CONTENT_TYPES_PART))
+        root = etree.fromstring(self.read(CONTENT_TYPES_PART), parser=XML_PARSER)
         namespace = etree.QName(root).namespace or CONTENT_TYPES_NS
+        part_name = "/" + self.comments_part
         for override in list(root):
-            if override.get("PartName") == "/" + self.comments_part:
+            if override.get("PartName") == part_name:
                 root.remove(override)
         if include_comments:
             etree.SubElement(
                 root,
                 f"{{{namespace}}}Override",
                 attrib={
-                    "PartName": "/" + self.comments_part,
+                    "PartName": part_name,
                     "ContentType": COMMENTS_CONTENT_TYPE,
                 },
             )

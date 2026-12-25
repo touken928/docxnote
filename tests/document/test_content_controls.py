@@ -47,7 +47,7 @@ def test_nested_content_controls_expose_paragraphs_and_tables(in_cell):
         (prefix + "t:0/r:0/c:0/p:0", "nested table"),
         (prefix + "p:1", "outside"),
     ]
-    assert [(p.path, p.text) for p in doc.iter_paragraphs()] == expected
+    assert [(p.path, p.text) for p in doc.paragraphs] == expected
     for path, text in expected:
         paragraph = doc.resolve(path)
         assert isinstance(paragraph, Paragraph)

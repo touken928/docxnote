@@ -1,1 +1,1 @@
-"""WordprocessingML algorithms; callers synchronize access to shared elements."""
+"""Stateless OOXML XML kernels independent of document state and public views."""

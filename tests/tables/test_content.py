@@ -25,16 +25,16 @@ def test_cell_paragraphs_and_comments_roundtrip(texts):
     document = DocxDocument.parse(save_docx(source))
     table = document.resolve("t:0")
     assert isinstance(table, Table)
-    blocks = table[0, 0].blocks()
+    blocks = table[0, 0].blocks
     assert isinstance(blocks, tuple)
     assert all(isinstance(block, Paragraph) for block in blocks)
     assert [p.text for p in blocks if isinstance(p, Paragraph)] == texts
     if texts[0]:
-        paragraph = next(document.iter_paragraphs())
+        paragraph = document.paragraphs[0]
         paragraph.comment("cell note", 0, 1)
         (saved,) = DocxDocument.parse(document.render(), keep_comments=True).comments()
         assert (saved.path, saved.start, saved.end) == ("t:0/r:0/c:0/p:0#0", 0, 1)
     else:
-        paragraph = next(document.iter_paragraphs())
+        paragraph = document.paragraphs[0]
         assert paragraph.text == ""
         assert paragraph.path == "t:0/r:0/c:0/p:0"

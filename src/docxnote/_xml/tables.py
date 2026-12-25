@@ -1,21 +1,33 @@
-"""Parse logical table coordinates without constructing public Cell objects."""
+"""Single-pass table grid parser using precomputed Clark tags."""
 
 from dataclasses import dataclass
 from typing import Literal
 
 from lxml import etree
 
-from .namespaces import NS, W
+from .tags import (
+    W_GRID_AFTER,
+    W_GRID_BEFORE,
+    W_GRID_COL,
+    W_GRID_SPAN,
+    W_TBL_GRID,
+    W_TC,
+    W_TC_PR,
+    W_TR,
+    W_TR_PR,
+    W_V_MERGE,
+    W_VAL,
+)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class CellSpec:
     element: etree._Element
     colspan: int
     merge: Literal["restart", "continue"] | None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class RowSpec:
     before: int
     after: int
@@ -26,7 +38,7 @@ class RowSpec:
         return self.before + sum(cell.colspan for cell in self.cells) + self.after
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, slots=True)
 class CellRegion:
     """One merge origin shared by all covered coordinates during grid parsing."""
 
@@ -37,16 +49,11 @@ class CellRegion:
     rowspan: int = 1
 
     def extend_to(self, bottom: int) -> None:
-        self.rowspan = max(self.rowspan, bottom - self.row)
+        if bottom - self.row > self.rowspan:
+            self.rowspan = bottom - self.row
 
 
-def _integer_property(
-    element: etree._Element | None, path: str, default: int, *, minimum: int = 0
-) -> int:
-    if element is None:
-        return default
-    property_element = element.find(path, NS)
-    value = property_element.get(W + "val") if property_element is not None else None
+def _parse_int(value: str | None, default: int, *, minimum: int = 0) -> int:
     if not value:
         return default
     try:
@@ -57,32 +64,33 @@ def _integer_property(
 
 
 def _parse_row(row: etree._Element) -> RowSpec:
-    properties = row.find("./w:trPr", NS)
+    before = 0
+    after = 0
     cells: list[CellSpec] = []
-    for element in row.findall("./w:tc", NS):
-        cell_properties = element.find("./w:tcPr", NS)
-        merge_element = (
-            cell_properties.find("./w:vMerge", NS)
-            if cell_properties is not None
-            else None
-        )
-        merge: Literal["restart", "continue"] | None = None
-        if merge_element is not None:
-            merge = (
-                "restart" if merge_element.get(W + "val") == "restart" else "continue"
-            )
-        cells.append(
-            CellSpec(
-                element,
-                _integer_property(cell_properties, "./w:gridSpan", 1, minimum=1),
-                merge,
-            )
-        )
-    return RowSpec(
-        _integer_property(properties, "./w:gridBefore", 0),
-        _integer_property(properties, "./w:gridAfter", 0),
-        tuple(cells),
-    )
+    for child in row:
+        tag = child.tag
+        if tag == W_TR_PR:
+            for prop in child:
+                prop_tag = prop.tag
+                if prop_tag == W_GRID_BEFORE:
+                    before = _parse_int(prop.get(W_VAL), 0)
+                elif prop_tag == W_GRID_AFTER:
+                    after = _parse_int(prop.get(W_VAL), 0)
+        elif tag == W_TC:
+            colspan = 1
+            merge: Literal["restart", "continue"] | None = None
+            tc_pr = child.find(W_TC_PR)
+            if tc_pr is not None:
+                for prop in tc_pr:
+                    prop_tag = prop.tag
+                    if prop_tag == W_GRID_SPAN:
+                        colspan = _parse_int(prop.get(W_VAL), 1, minimum=1)
+                    elif prop_tag == W_V_MERGE:
+                        merge = (
+                            "restart" if prop.get(W_VAL) == "restart" else "continue"
+                        )
+            cells.append(CellSpec(child, colspan, merge))
+    return RowSpec(before, after, tuple(cells))
 
 
 def parse_table_grid(table: etree._Element) -> tuple[tuple[CellRegion, ...], ...]:
@@ -91,24 +99,28 @@ def parse_table_grid(table: etree._Element) -> tuple[tuple[CellRegion, ...], ...
     tblGrid defines logical width when present. Missing row coordinates are
     synthetic one-cell regions; merges cannot continue across omitted lanes.
     """
-    rows = tuple(_parse_row(row) for row in table.findall("./w:tr", NS))
+    rows: list[RowSpec] = []
+    grid_width: int | None = None
+    for child in table:
+        tag = child.tag
+        if tag == W_TR:
+            rows.append(_parse_row(child))
+        elif tag == W_TBL_GRID and grid_width is None:
+            grid_width = sum(1 for col in child if col.tag == W_GRID_COL)
     if not rows:
         return ()
-    grid = table.find("./w:tblGrid", NS)
-    width = (
-        len(grid.findall("./w:gridCol", NS))
-        if grid is not None
-        else max(row.width for row in rows)
-    )
+
+    width = grid_width if grid_width is not None else max(row.width for row in rows)
     active_merges: dict[int, CellRegion] = {}
     row_maps: list[dict[int, CellRegion]] = []
     for row_index, row in enumerate(rows):
         row_end = width - row.after
-        active_merges = {
-            col: origin
-            for col, origin in active_merges.items()
-            if row.before <= col < row_end
-        }
+        if active_merges:
+            active_merges = {
+                col: origin
+                for col, origin in active_merges.items()
+                if row.before <= col < row_end
+            }
         row_map: dict[int, CellRegion] = {}
         col = row.before
         for cell in row.cells:
@@ -124,15 +136,16 @@ def parse_table_grid(table: etree._Element) -> tuple[tuple[CellRegion, ...], ...
                 elif cell.merge is None:
                     active_merges.pop(lane, None)
             col += cell.colspan
-        # Preserve the existing fallback for a merge lane with no explicit
-        # continuation cell, but never fill gridBefore/gridAfter coordinates.
+        # Preserve fallback for a merge lane with no explicit continuation cell,
+        # without filling gridBefore/gridAfter coordinates.
         for col, origin in active_merges.items():
             if col not in row_map:
                 origin.extend_to(row_index + 1)
                 row_map[col] = origin
-        if grid is None and row_map:
+        if grid_width is None and row_map:
             width = max(width, max(row_map) + 1)
         row_maps.append(row_map)
+
     return tuple(
         tuple(
             row_map.get(col) or CellRegion(None, row_index, col) for col in range(width)

@@ -46,7 +46,7 @@ def test_source_date_view_and_verbatim_preservation(raw, expected):
 def test_new_date_is_aware_and_serialized_in_utc(date):
     document = DocxDocument.parse(build_docx(["ABCDE"]))
     before = datetime.now().astimezone()
-    created = next(document.iter_paragraphs()).comment("dated", date=date)
+    created = document.paragraphs[0].comment("dated", date=date)
     after = datetime.now().astimezone()
     assert created.date is not None and created.date.tzinfo is not None
     if date is None:

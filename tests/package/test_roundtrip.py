@@ -1,5 +1,8 @@
 """Package serialization writes consistent references and preserves unrelated parts."""
 
+from io import BytesIO
+import zipfile
+
 from lxml import etree
 import pytest
 
@@ -17,7 +20,7 @@ from tests.support.docx import build_docx, read_parts, xml_part
 def test_new_comments_have_matching_parts_relationships_and_anchors(count):
     data = build_docx(["ABCDEFGHIJ"])
     document = DocxDocument.parse(data)
-    paragraph = next(document.iter_paragraphs())
+    paragraph = document.paragraphs[0]
     for index in range(count):
         paragraph.comment(f"note {index}", index, index + 1, author=f"author {index}")
     output = document.render()
@@ -89,7 +92,7 @@ def test_existing_comments_follow_preservation_policy(keep):
     document = DocxDocument.parse(data, keep_comments=keep)
     expected = ["original"] if keep else []
     assert [c.text for c in document.comments()] == expected
-    assert [c.text for c in next(document.iter_paragraphs()).comments] == expected
+    assert [c.text for c in document.paragraphs[0].comments] == expected
     output = document.render()
     if not keep:
         parts = read_parts(output)
@@ -107,5 +110,29 @@ def test_existing_comments_follow_preservation_policy(keep):
     assert [
         c.text for c in DocxDocument.parse(output, keep_comments=True).comments()
     ] == expected
-    created = next(document.iter_paragraphs()).comment("new")
+    created = document.paragraphs[0].comment("new")
     assert created.path == ("p:0#8" if keep else "p:0#0")
+
+
+def test_untouched_media_preserves_zip_stored_compression_across_renders():
+    source = build_docx(["Hello world"])
+    payload = b"\xff\xd8\xff\xe0" + bytes(range(256)) * 64
+    buf = BytesIO()
+    with (
+        zipfile.ZipFile(BytesIO(source), "r") as zin,
+        zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zout,
+    ):
+        for info in zin.infolist():
+            zout.writestr(info, zin.read(info.filename))
+        zout.writestr(
+            zipfile.ZipInfo("word/media/image1.jpg"),
+            payload,
+            compress_type=zipfile.ZIP_STORED,
+        )
+    document = DocxDocument.parse(buf.getvalue())
+    document.paragraphs[0].comment("check image", 0, 5)
+    for rendered in (document.render(), document.render()):
+        with zipfile.ZipFile(BytesIO(rendered), "r") as archive:
+            media_info = archive.getinfo("word/media/image1.jpg")
+            assert media_info.compress_type == zipfile.ZIP_STORED
+            assert archive.read("word/media/image1.jpg") == payload

@@ -21,19 +21,19 @@ def test_nested_tables_keep_local_shapes_block_order_and_exact_comment_paths():
     deep.cell(0, 0).text = "deep"
     document = DocxDocument.parse(save_docx(source))
     table = document.resolve("t:0")
-    assert isinstance(table, Table) and table.shape() == (2, 2)
-    assert [p.text for p in table[0, 0].blocks() if isinstance(p, Paragraph)] == [
+    assert isinstance(table, Table) and table.shape == (2, 2)
+    assert [p.text for p in table[0, 0].blocks if isinstance(p, Paragraph)] == [
         "plain outer"
     ]
-    blocks = table[0, 1].blocks()
+    blocks = table[0, 1].blocks
     assert [type(block) for block in blocks] == [Paragraph, Table, Paragraph]
     assert [block.text for block in blocks if isinstance(block, Paragraph)] == [
         "before",
         "after",
     ]
     nested = blocks[1]
-    assert isinstance(nested, Table) and nested.shape() == (2, 2)
-    assert [p.text for p in nested[0, 1].blocks() if isinstance(p, Paragraph)] == [
+    assert isinstance(nested, Table) and nested.shape == (2, 2)
+    assert [p.text for p in nested[0, 1].blocks if isinstance(p, Paragraph)] == [
         "inner 0,1"
     ]
     path = "t:0/r:0/c:1/t:0/r:1/c:0/t:0/r:0/c:0/p:0"
@@ -43,6 +43,6 @@ def test_nested_tables_keep_local_shapes_block_order_and_exact_comment_paths():
     reopened = DocxDocument.parse(document.render(), keep_comments=True)
     (saved,) = reopened.comments()
     assert (saved.path, saved.start, saved.end) == (path + "#0", 1, 3)
-    assert [(p.path, p.text) for p in reopened.iter_paragraphs()] == [
-        (p.path, p.text) for p in document.iter_paragraphs()
+    assert [(p.path, p.text) for p in reopened.paragraphs] == [
+        (p.path, p.text) for p in document.paragraphs
     ]

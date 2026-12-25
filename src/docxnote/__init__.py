@@ -1,7 +1,7 @@
 """Read paragraph text and add comments to existing DOCX files.
 
 Public API:
-    DocxDocument: Parse bytes, navigate document views, and render DOCX bytes.
+    DocxDocument: Parse bytes, navigate canonical document views, and render DOCX bytes.
     Paragraph, Table, Cell: Access document content and structure.
     Comment: Represent document comments.
     UnsupportedCommentRangeError: Raised by comment range views when a
@@ -12,9 +12,7 @@ and are scoped to a single paragraph.
 """
 
 from .document import DocxDocument
-from .paragraph import Paragraph
-from .table import Table, Cell
-from .comments import Comment, UnsupportedCommentRangeError
+from .views import Cell, Comment, Paragraph, Table, UnsupportedCommentRangeError
 
 __all__ = [
     "DocxDocument",

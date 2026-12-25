@@ -34,7 +34,7 @@ from docxnote import DocxDocument
 
 doc = DocxDocument.parse(Path("input.docx").read_bytes(), keep_comments=True)
 
-for paragraph in doc.iter_paragraphs():
+for paragraph in doc.paragraphs:
     if paragraph.text:
         paragraph.comment("请检查这段表述", author="reviewer")
         break
@@ -79,10 +79,10 @@ DocxDocument.parse(docx_bytes, keep_comments=False)  # -> DocxDocument
 #### blocks
 
 ```python
-doc.blocks()
+doc.blocks
 ```
 
-返回文档中的块级元素：
+返回缓存的块级元素元组：
 
 ```python
 (Paragraph | Table, ...)
@@ -90,17 +90,18 @@ doc.blocks()
 
 顺序与 Word 文档一致。块级内容控件（`w:sdt`）按原位置展开其
 `w:sdtContent` 中的段落和表格，支持嵌套控件。控件不增加路径段，`p:N`、
-`t:N` 按该层展开后的块编号。`Cell.blocks()` 采用相同规则。
+`t:N` 按该层展开后的块编号。`cell.blocks` 采用相同规则。
 
-#### iter_paragraphs
+#### paragraphs
 
 ```python
-doc.iter_paragraphs()  # Iterator[Paragraph]
+doc.paragraphs  # tuple[Paragraph, ...]
 ```
 
-按文档顺序遍历正文范围内的段落，包含表格、嵌套表格和块级内容控件，合并
-单元格去重。每个段落带有 `path`。迭代开始时在文档锁内快照段落包装器；
-文本范围详见 [text](#text)。
+按文档顺序返回正文范围内所有段落的缓存元组，包含表格、嵌套表格和块级
+内容控件，合并单元格去重。每个段落带有规范 `path`，并在 `blocks`、
+`paragraphs`、`resolve` 与 `comments` 之间共享同一规范对象；文本范围详见
+[text](#text)。
 
 #### resolve
 
@@ -123,7 +124,7 @@ for c in comments:
     ...
 ```
 
-`doc.comments()` 会遍历整个文档（包含表格及嵌套表格中的段落），按文档顺序返回所有批注。段落包装器每次读取 `comments` 都反映当前 XML 状态，因此旧包装器也能看到通过其他包装器新增的批注。其行为受 `keep_comments` 影响：
+`doc.comments()` 会遍历整个文档（包含表格及嵌套表格中的段落），按文档顺序返回所有批注；读取前会自动落盘尚未写入 XML 的批注锚点。其行为受 `keep_comments` 影响：
 
 - `keep_comments=False`（默认）：仅暴露当前会话新增的批注，不暴露原始 DOCX 中旧批注。
 - `keep_comments=True`：既保留又暴露原有批注，并允许在其基础上继续添加新批注；渲染时会继续保留这些已有批注。
@@ -152,9 +153,9 @@ doc.render()
 
 #### 多线程
 
-同一 `DocxDocument` 实例可在多线程中安全使用（内部使用可重入锁串行化访问）；不同实例可并行处理。多进程请各自 `parse` 得到独立实例。
+同一 `DocxDocument` 实例可在多线程中安全使用（内部使用共享锁串行化访问）；不同实例可并行处理。多进程请各自 `parse` 得到独立实例。
 
-文档的所有视图共用此锁。迭代器向调用方返回段落包装器前会释放锁。
+文档的所有视图共用该锁；缓存后的不可变结构元组（`doc.blocks`、`doc.paragraphs`、`cell.blocks`）及只读属性（`path`、`shape`、`bounds`）可在无锁状态下安全读取与遍历。
 
 ### Paragraph
 
@@ -168,7 +169,7 @@ text = paragraph.text
 
 返回段落文本，保留换行符（`\n`）和制表符（`\t`），包含超链接与行内
 内容控件。run 内嵌文本框属于独立段落，其文本不计入宿主段落的文本和字符偏移。
-文本框在渲染时保留，但不通过 `blocks()`、`iter_paragraphs()` 或批注范围视图
+文本框在渲染时保留，但不通过 `blocks`、`paragraphs` 或批注范围视图
 暴露。文本读取、run 拆分及批注锚点读写统一使用宿主段落的坐标。
 
 <a id="paragraph-comment"></a>
@@ -254,7 +255,7 @@ for c in paragraph.comments:
 #### shape
 
 ```python
-rows, cols = table.shape()
+rows, cols = table.shape
 ```
 
 返回表格尺寸 `(行数, 列数)`。
@@ -269,7 +270,7 @@ cell = table[row, col]
 
 表格使用 `tblGrid` 定义的逻辑网格。行通过 `gridBefore` 或 `gridAfter`
 省略的首尾坐标仍然可以访问，并返回合成的空 `Cell` 对象。合成单元格的
-`blocks()` 返回 `()`，`bounds()` 返回一个单元格的左闭右开范围
+`blocks` 返回 `()`，`bounds` 返回一个单元格的左闭右开范围
 `(row, col, row + 1, col + 1)`，`path` 使用正常的逻辑坐标路径（例如
 `t:0/r:0/c:0`）。该路径可以传给 `doc.resolve()`，并解析到同一逻辑坐标的
 合成单元格。
@@ -281,21 +282,21 @@ cell = table[row, col]
 #### blocks
 
 ```python
-cell.blocks()
+cell.blocks
 ```
 
-返回单元格中的块级元素：
+返回单元格内缓存的块级元素元组：
 
 ```python
 (Paragraph | Table, ...)
 ```
 
-顺序与 Word 文档一致，块级内容控件按原位置展开，编号规则与 `doc.blocks()` 相同。
+顺序与 Word 文档一致，块级内容控件按原位置展开，编号规则与 `doc.blocks` 相同。
 
 #### bounds
 
 ```python
-top, left, bottom, right = cell.bounds()
+top, left, bottom, right = cell.bounds
 ```
 
 返回单元格边界 `(top, left, bottom, right)`，使用左闭右开区间 `[top, bottom)` 和 `[left, right)`。
@@ -313,7 +314,7 @@ top, left, bottom, right = cell.bounds()
 - `<paragraph_path>#<id>`：段落上的一条批注，`<id>` 即 Word 的 `w:id`
 
 ```python
-for block in doc.blocks():
+for block in doc.blocks:
     print(block.path, type(block).__name__)
 
 # 通过 path 回溯对象
@@ -322,7 +323,7 @@ cell = doc.resolve("t:0/r:1/c:2")
 comment = doc.resolve("t:0/r:1/c:2/p:0#3")
 ```
 
-编号从零开始，段落与表格分别计数。批注路径会按规范形式解析，因此路径段之间的空白或多余分隔符不会影响定位。合并单元格覆盖坐标会解析为原点单元格，其 `path` 使用原点坐标。遍历规则见 [iter_paragraphs](#iter_paragraphs)。
+编号从零开始，段落与表格分别计数。路径采用严格规范格式，不接受多余空白或空斜杠段。合并单元格覆盖坐标会解析为原点单元格，其 `path` 使用原点坐标。同一文档内 `Paragraph`、`Table`、`Cell` 为规范单例（`doc.resolve(p.path) is p`）。遍历规则见 [paragraphs](#paragraphs)。
 
 <a id="路径辅助函数"></a>
 
@@ -333,17 +334,17 @@ comment = doc.resolve("t:0/r:1/c:2/p:0#3")
 #### 处理嵌套表格
 
 ```python
-for block in doc.blocks():
+for block in doc.blocks:
     if isinstance(block, Table):
-        rows, cols = block.shape()
+        rows, cols = block.shape
         for r in range(rows):
             for c in range(cols):
                 cell = block[r, c]
                 # 遍历单元格内的块（可能包含嵌套表格）
-                for inner_block in cell.blocks():
+                for inner_block in cell.blocks:
                     if isinstance(inner_block, Table):
                         # 处理嵌套表格
-                        inner_rows, inner_cols = inner_block.shape()
+                        inner_rows, inner_cols = inner_block.shape
                         # ...
 ```
 
@@ -359,11 +360,11 @@ paragraph.comment("批注3", start=20, end=25, author="王五")
 #### 处理合并单元格
 
 ```python
-table = [b for b in doc.blocks() if isinstance(b, Table)][0]
+table = [b for b in doc.blocks if isinstance(b, Table)][0]
 
 # 访问合并单元格
 cell = table[0, 0]
-top, left, bottom, right = cell.bounds()
+top, left, bottom, right = cell.bounds
 
 # 如果单元格跨越多行或多列
 if bottom - top > 1 or right - left > 1:

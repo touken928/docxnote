@@ -42,7 +42,7 @@ def test_source_comment_xml_is_preserved_verbatim_in_structure(append):
     document = DocxDocument.parse(write_parts(parts), keep_comments=True)
     assert document.comments()[0].text == expected_text
     if append:
-        assert next(document.iter_paragraphs()).comment("new", 0, 5).path == "p:0#1"
+        assert document.paragraphs[0].comment("new", 0, 5).path == "p:0#1"
     output = document.render()
     result = xml_part(output, "word/comments.xml")
     assert dict(result.attrib) == dict(root.attrib)

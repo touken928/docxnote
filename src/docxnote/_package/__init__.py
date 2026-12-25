@@ -1,0 +1,1 @@
+"""DOCX ZIP package handling."""

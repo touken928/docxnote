@@ -34,7 +34,7 @@ from docxnote import DocxDocument
 
 doc = DocxDocument.parse(Path("input.docx").read_bytes(), keep_comments=True)
 
-for paragraph in doc.iter_paragraphs():
+for paragraph in doc.paragraphs:
     if paragraph.text:
         paragraph.comment("Please review this wording", author="reviewer")
         break
@@ -81,10 +81,10 @@ reusing the old comment content or its relationships.
 #### blocks
 
 ```python
-doc.blocks()
+doc.blocks
 ```
 
-Returns block-level elements:
+Returns a cached tuple of block-level elements:
 
 ```python
 (Paragraph | Table, ...)
@@ -93,18 +93,18 @@ Returns block-level elements:
 Order matches the Word document. Block-level content controls (`w:sdt`) are
 transparent: paragraphs and tables in their `w:sdtContent`, including nested
 controls, appear in place. Controls do not add path segments; `p:N` and `t:N`
-count the expanded blocks at that level. This also applies to `Cell.blocks()`.
+count the expanded blocks at that level. This also applies to `cell.blocks`.
 
-#### iter_paragraphs
+#### paragraphs
 
 ```python
-doc.iter_paragraphs()  # Iterator[Paragraph]
+doc.paragraphs  # tuple[Paragraph, ...]
 ```
 
-Walk paragraphs in the document body in document order, including tables,
-nested tables, and block content controls, with merged cells visited once.
-Each paragraph has a `path`. Wrappers are snapshotted under the document lock
-when iteration begins; see [text scope](#text).
+Cached tuple of paragraphs in the document body in document order, including
+tables, nested tables, and block content controls, with merged cells visited
+once. Each paragraph has a canonical `path` and is reused across `blocks`,
+`paragraphs`, `resolve`, and `comments`; see [text scope](#text).
 
 #### resolve
 
@@ -128,7 +128,7 @@ for c in comments:
     ...
 ```
 
-This walks all paragraphs in the document (including inside tables and nested tables) and returns all comments in document order. Each paragraph wrapper computes its current comments when accessed, so an older wrapper observes comments added through another wrapper. Respecting `keep_comments`: with `keep_comments=False` only comments added in the current session are visible; with `keep_comments=True` existing comments from the DOCX are also exposed and preserved on render. If any paragraph holds a cross-paragraph or unclosed comment range, `doc.comments()` raises `UnsupportedCommentRangeError`.
+This walks all paragraphs in the document (including inside tables and nested tables) and returns all comments in document order. Pending comment anchors are flushed automatically before reading. Respecting `keep_comments`: with `keep_comments=False` only comments added in the current session are visible; with `keep_comments=True` existing comments from the DOCX are also exposed and preserved on render. If any paragraph holds a cross-paragraph or unclosed comment range, `doc.comments()` raises `UnsupportedCommentRangeError`.
 
 #### add_comment
 
@@ -151,10 +151,9 @@ Returns new DOCX as `bytes`. Comments are written during this step.
 
 #### Thread safety
 
-A single `DocxDocument` instance is safe to use from multiple threads (internally serialized with a reentrant lock). Use separate instances for parallel work across threads. For multiple processes, call `parse` in each process.
+A single `DocxDocument` instance is safe to use from multiple threads (internally serialized with a shared lock). Use separate instances for parallel work across threads. For multiple processes, call `parse` in each process.
 
-All views for a document share that lock. Iterators release it
-before yielding wrappers to the caller.
+All views for a document share that lock; cached structural tuples (`doc.blocks`, `doc.paragraphs`, `cell.blocks`) and immutable attributes (`path`, `shape`, `bounds`) are safe to iterate or read without holding the lock.
 
 ### Paragraph
 
@@ -169,8 +168,8 @@ text = paragraph.text
 Paragraph text, including `\n` and `\t`, with hyperlinks and inline content
 controls included. Embedded text boxes inside runs belong to separate paragraphs:
 their text is excluded from the host paragraph text and character offsets. Text
-boxes are preserved during render but are not exposed by `blocks()`,
-`iter_paragraphs()`, or the comment range views. Reading text, splitting runs,
+boxes are preserved during render but are not exposed by `blocks`,
+`paragraphs`, or the comment range views. Reading text, splitting runs,
 and reading/writing comment anchors use the same host-paragraph coordinates.
 
 <a id="paragraph-comment"></a>
@@ -252,7 +251,7 @@ Represents a Word table.
 #### shape
 
 ```python
-rows, cols = table.shape()
+rows, cols = table.shape
 ```
 
 Returns `(row_count, col_count)`.
@@ -268,7 +267,7 @@ Returns a `Cell`. All coordinates are addressable, including positions covered b
 The table uses the logical grid defined by `tblGrid`. When a row omits leading
 or trailing grid coordinates with `gridBefore` or `gridAfter`, those omitted
 coordinates are still addressable and return synthetic empty `Cell` objects.
-Their `blocks()` result is `()`, their `bounds()` is the one-cell half-open
+Their `blocks` result is `()`, their `bounds` is the one-cell half-open
 range `(row, col, row + 1, col + 1)`, and their `path` is the normal logical
 coordinate path (for example `t:0/r:0/c:0`). That path can be passed to
 `doc.resolve()` and resolves to the same synthetic cell coordinate.
@@ -280,22 +279,22 @@ Represents a table cell.
 #### blocks
 
 ```python
-cell.blocks()
+cell.blocks
 ```
 
-Block-level elements inside the cell:
+Cached tuple of block-level elements inside the cell:
 
 ```python
 (Paragraph | Table, ...)
 ```
 
 Order matches Word, including expanded block content controls, using the same
-numbering rules as `doc.blocks()`.
+numbering rules as `doc.blocks`.
 
 #### bounds
 
 ```python
-top, left, bottom, right = cell.bounds()
+top, left, bottom, right = cell.bounds
 ```
 
 Cell bounds `(top, left, bottom, right)` with half-open intervals `[top, bottom)` and `[left, right)`.
@@ -313,7 +312,7 @@ Every `Paragraph`, `Table`, `Cell` and `Comment` has a stable string **path** th
 - `<paragraph_path>#<id>` — a specific comment on a paragraph (where `<id>` is Word's internal `w:id`)
 
 ```python
-for block in doc.blocks():
+for block in doc.blocks:
     print(block.path, type(block).__name__)
 
 # Round-trip: path → object
@@ -322,11 +321,12 @@ cell = doc.resolve("t:0/r:1/c:2")
 comment = doc.resolve("t:0/r:1/c:2/p:0#3")
 ```
 
-Indices are zero-based; paragraphs and tables are counted separately. Comment
-paths are resolved canonically, so harmless whitespace or separator differences
-are accepted. Coordinates covered by a merged cell resolve to its origin cell,
-whose `path` uses the origin coordinates. See [iter_paragraphs](#iter_paragraphs)
-for traversal behavior.
+Indices are zero-based; paragraphs and tables are counted separately. Paths are
+strict canonical strings without extra whitespace or empty slash segments.
+Coordinates covered by a merged cell resolve to its origin cell, whose `path`
+uses the origin coordinates. Within a document, `Paragraph`, `Table`, and `Cell`
+views are canonical singletons (`doc.resolve(p.path) is p`). See
+[paragraphs](#paragraphs) for traversal behavior.
 
 <a id="path-helpers"></a>
 
@@ -338,15 +338,15 @@ Path construction and parsing helpers are internal implementation details.
 #### Nested tables
 
 ```python
-for block in doc.blocks():
+for block in doc.blocks:
     if isinstance(block, Table):
-        rows, cols = block.shape()
+        rows, cols = block.shape
         for r in range(rows):
             for c in range(cols):
                 cell = block[r, c]
-                for inner_block in cell.blocks():
+                for inner_block in cell.blocks:
                     if isinstance(inner_block, Table):
-                        inner_rows, inner_cols = inner_block.shape()
+                        inner_rows, inner_cols = inner_block.shape
                         # ...
 ```
 
@@ -361,10 +361,10 @@ paragraph.comment("Note 3", start=20, end=25, author="Carol")
 #### Merged cells
 
 ```python
-table = [b for b in doc.blocks() if isinstance(b, Table)][0]
+table = [b for b in doc.blocks if isinstance(b, Table)][0]
 
 cell = table[0, 0]
-top, left, bottom, right = cell.bounds()
+top, left, bottom, right = cell.bounds
 
 if bottom - top > 1 or right - left > 1:
     print(f"Merged cell spans {bottom - top} rows, {right - left} cols")
