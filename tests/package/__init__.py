@@ -1,1 +1,0 @@
-"""DOCX package preservation tests."""

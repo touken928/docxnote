@@ -36,3 +36,6 @@ dev = [
     "pytest-cov>=7.1.0",
     "types-lxml>=2026.2.16",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

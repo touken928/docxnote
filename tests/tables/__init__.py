@@ -1,1 +1,0 @@
-"""Table behavior tests."""

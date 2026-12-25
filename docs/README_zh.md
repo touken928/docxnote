@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="../README.md">English</a> · <a href="#api-参考">API 参考</a> · <a href="../tests/README.md">开发与测试</a>
+  <a href="../README.md">English</a> · <a href="#api-参考">API 参考</a> · <a href="#开发与测试">开发与测试</a>
 </p>
 
 ## 安装
@@ -386,4 +386,10 @@ if bottom - top > 1 or right - left > 1:
 
 ## 开发与测试
 
-安装开发环境、运行测试与覆盖率见 [tests/README.md](../tests/README.md)，仓库维护约定见 [AGENTS.md](../AGENTS.md)。
+```bash
+uv sync --dev
+uv run pytest
+uv run pre-commit run --all-files
+```
+
+仓库架构与维护约定见 [AGENTS.md](../AGENTS.md)。

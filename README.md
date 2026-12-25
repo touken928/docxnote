@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/README_zh.md">简体中文</a> · <a href="#api-reference">API Reference</a> · <a href="tests/README.md">Development and tests</a>
+  <a href="docs/README_zh.md">简体中文</a> · <a href="#api-reference">API Reference</a> · <a href="#development">Development</a>
 </p>
 
 ## Installation
@@ -396,4 +396,10 @@ if bottom - top > 1 or right - left > 1:
 
 ## Development
 
-See [tests/README.md](tests/README.md) for setup, test commands, and coverage, and [AGENTS.md](AGENTS.md) for repository maintenance rules.
+```bash
+uv sync --dev
+uv run pytest
+uv run pre-commit run --all-files
+```
+
+Repository architecture and maintenance rules are in [AGENTS.md](AGENTS.md).

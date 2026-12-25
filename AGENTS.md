@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 
 - `src/docxnote/`: public document/view facades (`document.py`, `views.py`) and internal packages `_engine/`, `_package/`, and `_xml/`.
-- `tests/`: pytest suites grouped by behavior into `comments/`, `document/`, `package/`, `tables/`, and `text/`. Shared generators live in `tests/support/`; DOCX inputs are generated with `python-docx`, not stored as assets.
+- `tests/`: pytest suites split into `helpers/` (reusable DOCX/XML/ZIP builders), `unit/` (white-box internal unit tests), and `behavior/` (black-box public API suites). DOCX inputs are generated with `python-docx`, not stored as assets.
 - `docs/`: Chinese README (`docs/README_zh.md`). Root `README.md` and `docs/README_zh.md` provide installation, minimal examples, and the authoritative English/Chinese API references.
 
 ## Build, Test, and Development Commands
@@ -13,7 +13,7 @@ Use Python 3.12+ and `uv`; keep `pyproject.toml` and `uv.lock` synchronized.
 ```bash
 uv sync --dev                           # Install development dependencies
 uv run pre-commit install               # Enable commit hooks
-uv run pytest tests/comments/ -q        # Run an affected behavior domain
+uv run pytest tests/behavior/test_comments.py -q  # Run an affected behavior suite
 uv run pytest                          # Run the complete suite
 uv run pre-commit run --all-files       # Check lockfile, Ruff, ty, and tests
 uv run pytest --cov=docxnote --cov-report=term-missing
@@ -70,13 +70,13 @@ Use English source docstrings and comments. Explain contracts and reasons for no
 
 ## Testing Guidelines
 
-Name files `test_*.py` and functions `test_*`. Place new tests in the closest behavior domain, not the test root. Keep reusable DOCX and ZIP builders in `tests/support/`, never in an individual suite. New features and behavior changes require coverage; reproduce bugs with failing regression tests before fixing them.
+Name files `test_*.py`, classes `Test*`, and functions `test_*`. Keep `tests/behavior/` black-box (importing only public symbols from `docxnote` plus `tests/helpers/`) and place internal-module tests under `tests/unit/`. Keep reusable DOCX, XML, and ZIP builders in `tests/helpers/`, never duplicated across test modules. New features and behavior changes require coverage; reproduce bugs with failing regression tests before fixing them.
 
-Prioritize partial/batched ranges, hyperlinks, content controls, text boxes, merged/nested tables, comment preservation/stripping, and media compression preservation. Verify render/reparse behavior and package relationships/content types where relevant. See `tests/README.md` for coverage and commands.
+Prioritize partial/batched ranges, hyperlinks, content controls, text boxes, merged/nested tables, comment preservation/stripping, and media compression preservation. Verify render/reparse behavior and package relationships/content types where relevant.
 
 ## Documentation Maintenance
 
-Update both README languages (`README.md` and `docs/README_zh.md`) for public API or behavior changes, and `tests/README.md` for test-layout/command changes. Keep installation and quick-start examples minimal and API methods under their objects. Preserve navigation links. Retain README badges and centered H1 titles.
+Update both README languages (`README.md` and `docs/README_zh.md`) for public API or behavior changes. Keep installation and quick-start examples minimal and API methods under their objects. Preserve navigation links. Retain README badges and centered H1 titles.
 
 Maintain internal architecture as enforceable rules in this `AGENTS.md`, not as separate architecture documents under `docs/`. Keep user-facing references focused on public interfaces and behavior.
 
